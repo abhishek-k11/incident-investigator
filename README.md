@@ -6,6 +6,12 @@ An LLM agent that finds out why a service broke. It reads logs, metrics and rece
 
 *The AI agent (`qwen3.5:4b`, running locally) on incident INC-136: a migration dropped two indexes, and the symptom was a full connection pool in checkout. The page replays the agent's saved run from `results/qwen3.5-4b.dev.json`.*
 
+### Demo video
+
+https://github.com/user-attachments/assets/b4623a7f-17f8-46f3-8886-b0e1551bdf30
+
+*A 71-second walkthrough of the same saved run on INC-136, sped up, with subtitles. Music: "Tech House | Space Jam" by TurtleBeats (Pixabay).*
+
 ## Why this is hard
 
 The loudest error is often far from the cause. When a database index is lost, checkout reports "no free connections", payments time out and the shop shows error 500. Nothing says "index". An engineer has to follow the calls between services, and so does this agent.
