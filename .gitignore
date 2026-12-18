@@ -8,3 +8,7 @@ build/
 docker_test.log
 publish_to_github.bat
 publish.log
+sync_from_github.bat
+sync.log
+push_update.bat
+push.log

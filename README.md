@@ -4,7 +4,7 @@ An LLM agent that finds out why a service broke. It reads logs, metrics and rece
 
 ![Web page with the shop error rate, the diagnosis, its evidence, and the recovery after the fix](docs/screenshot.png)
 
-*This screenshot shows the keyword rules (no AI) on incident INC-112.*
+*The AI agent (`qwen3.5:4b`, running locally) on incident INC-136: a migration dropped two indexes, and the symptom was a full connection pool in checkout. The page replays the agent's saved run from `results/qwen3.5-4b.dev.json`.*
 
 ## Why this is hard
 
