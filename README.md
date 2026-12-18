@@ -8,7 +8,7 @@ An LLM agent that finds out why a service broke. It reads logs, metrics and rece
 
 ### Demo video
 
-https://github.com/user-attachments/assets/b4623a7f-17f8-46f3-8886-b0e1551bdf30
+https://github.com/user-attachments/assets/c489d41a-9b9d-424f-b5f8-bc3637670f8b
 
 *A 71-second walkthrough of the same saved run on INC-136, sped up, with subtitles. Music: "Tech House | Space Jam" by TurtleBeats (Pixabay).*
 
