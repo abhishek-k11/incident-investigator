@@ -1,0 +1,2249 @@
+{
+ "name": "qwen3.5:4b",
+ "split": "dev",
+ "runs": [
+  {
+   "id": "leak-a",
+   "incident": "INC-112",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 7,
+   "seconds": 127.1,
+   "tokens": {
+    "input": 11586,
+    "output": 1654
+   },
+   "expected": {
+    "category": "connection_leak",
+    "service": "checkout",
+    "change_id": "CHG-5942"
+   },
+   "report": {
+    "category": "connection_leak",
+    "service": "checkout",
+    "change_id": "CHG-5942",
+    "summary": "A checkout code change at 13:37 removed automatic connection return logic. For non-gift orders, connections were no longer returned to the pool, causing it to fill up by 13:48 and exhaust all available connections. This caused checkout timeouts that cascaded to gateway errors.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "13:48=20"
+     },
+     {
+      "id": "E5",
+      "quote": "pool.putconn(conn)"
+     },
+     {
+      "id": "E6",
+      "quote": "timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)"
+     },
+     {
+      "id": "E7",
+      "quote": "13:48=0.8"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "358x ERROR gateway: 500 returned for POST /checkout (first seen 13:48:20)\n358x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:48:44)\n20x WARN worker: email to invalid address dropped (first seen 13:00:39)\n12x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:15)\n12x WARN checkout: coupon expired, ignoring it (first seen 13:07:11)\n11x ERROR payments: card declined by issuer: insufficient funds (first seen 13:02:31)\n10x WARN gateway: client closed connection before response (first seen 13:00:14)\n10x WARN checkout: payments call failed once, retry succeeded (first seen 13:02:48)\n8x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:12)\n7x WARN catalog: slow request: 812 ms for GET /search (first seen 13:20:14)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5933 12:24:00 config on gateway: Allow new mobile app version\nCHG-5936 13:07:00 deploy on gateway: Update footer links\nCHG-5939 13:13:00 config on worker: Change email sender name\nCHG-5942 13:37:00 deploy on checkout: Refactor order repository"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "db_pool_in_use",
+      "last_minutes": 30
+     },
+     "result": "checkout db_pool_in_use: 13:28=3 13:29=3 13:30=3 13:31=3 13:32=3 13:33=3 13:34=3 13:35=3 13:36=3 13:37=3 13:38=4 13:39=6 13:40=7 13:41=9 13:42=11 13:43=12 13:44=14 13:45=15 13:46=17 13:47=19 13:48=20 13:49=20 13:50=20 13:51=20 13:52=20 13:53=20 13:54=20 13:55=20 13:56=20 13:57=20"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-5942"
+     },
+     "result": "CHG-5942 13:37:00 deploy on checkout: Refactor order repository\n--- a/checkout/orders/repository.py\n+++ b/checkout/orders/repository.py\n@@ def save_order(order):\n-    with pool.connection() as conn:\n-        conn.execute(INSERT_ORDER, order.row())\n+    conn = pool.getconn()\n+    conn.execute(INSERT_ORDER, order.row())\n+    if order.is_gift:\n+        return order.id\n+    pool.putconn(conn)\n     return order.id"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "text": "timeout after 3000 ms waiting for a database connection",
+      "service": "checkout",
+      "limit": 10
+     },
+     "result": "358 matching lines, newest 10 shown\n13:57:47 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:48 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:49 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:49 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:50 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:51 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:51 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:51 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:54 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:57:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "error_pct",
+      "last_minutes": 30
+     },
+     "result": "gateway error_pct: 13:28=0 13:29=0 13:30=0 13:31=0 13:32=0 13:33=0 13:34=0 13:35=0 13:36=0 13:37=0 13:38=0 13:39=0 13:40=0 13:41=0 13:42=0 13:43=0 13:44=0 13:45=0 13:46=0 13:47=0 13:48=0.8 13:49=27.3 13:50=35 13:51=34.4 13:52=31.4 13:53=34.3 13:54=34.7 13:55=34.7 13:56=33.1 13:57=32.8"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "connection_leak",
+      "service": "checkout",
+      "change_id": "CHG-5942",
+      "summary": "A checkout code change at 13:37 removed automatic connection return logic. For non-gift orders, connections were no longer returned to the pool, causing it to fill up by 13:48 and exhaust all available connections. This caused checkout timeouts that cascaded to gateway errors.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "13:48=20"
+       },
+       {
+        "id": "E5",
+        "quote": "pool.putconn(conn)"
+       },
+       {
+        "id": "E6",
+        "quote": "timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)"
+       },
+       {
+        "id": "E7",
+        "quote": "13:48=0.8"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "slow-a",
+   "incident": "INC-136",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 7,
+   "seconds": 106.9,
+   "tokens": {
+    "input": 10883,
+    "output": 1570
+   },
+   "expected": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-5666"
+   },
+   "report": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-5666",
+    "summary": "A database migration at 13:44 dropped indexes on the orders table, causing SELECT queries to lose their efficiency. Query times jumped from ~10ms to ~1093ms, consuming all 20 database connections and starving checkout of available connections. This caused checkout timeouts and gateway errors.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "DROP INDEX CONCURRENTLY idx_orders_status; DROP INDEX CONCURRENTLY idx_orders_customer_id;"
+     },
+     {
+      "id": "E5",
+      "quote": "avg_query_ms: 10.6 -> 1093.3"
+     },
+     {
+      "id": "E6",
+      "quote": "db_pool_in_use: 3.0 -> 20.0"
+     },
+     {
+      "id": "E7",
+      "quote": "13:45=386.1 13:46=776.8 13:47=1093.3"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "242x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:45:11)\n242x ERROR gateway: 500 returned for POST /checkout (first seen 13:45:18)\n81x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:46:10)\n36x WARN db: duration: 3393 ms  plan: Seq Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:45:22)\n14x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:29)\n13x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:55)\n13x WARN catalog: slow request: 812 ms for GET /search (first seen 13:13:24)\n12x WARN checkout: coupon expired, ignoring it (first seen 13:02:39)\n11x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:03:09)\n10x WARN worker: email to invalid address dropped (first seen 13:01:20)\n9x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:57)\n8x WARN gateway: client closed connection before response (first seen 13:06:55)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5657 12:46:00 deploy on catalog: Fix typo in category names\nCHG-5660 13:03:00 config on worker: Change email sender name\nCHG-5663 13:20:00 config on gateway: Allow new mobile app version\nCHG-5666 13:44:00 migration on db: Clean up indexes on orders"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-5666"
+     },
+     "result": "CHG-5666 13:44:00 migration on db: Clean up indexes on orders\n-- 0142_cleanup_orders_indexes.sql\nDROP INDEX CONCURRENTLY idx_orders_status;\nDROP INDEX CONCURRENTLY idx_orders_customer_id;"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4535.9 -> 4634.4\navg_query_ms: 10.6 -> 1093.3\ncpu_pct: 30.5 -> 100.0\ndisk_used_pct: 61.0 -> 61.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 834.0 -> 852.0\nerror_pct: 0.0 -> 71.7\np95_ms: 354.6 -> 7116.3\ncpu_pct: 21.1 -> 20.4\nmemory_mb: 299.0 -> 323.7\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 20.0"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "avg_query_ms",
+      "last_minutes": 30
+     },
+     "result": "db avg_query_ms: 13:24=10.7 13:25=10.7 13:26=10.7 13:27=10.8 13:28=10.8 13:29=10.7 13:30=10.5 13:31=10.7 13:32=10.9 13:33=10.7 13:34=10.6 13:35=10.5 13:36=10.6 13:37=10.8 13:38=10.4 13:39=10.9 13:40=10.6 13:41=10.9 13:42=10.5 13:43=10.7 13:44=10.5 13:45=386.1 13:46=776.8 13:47=1093.3 13:48=1093.3 13:49=1093.3 13:50=1093.3 13:51=1093.3 13:52=1093.3 13:53=1093.3"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "slow_query",
+      "service": "db",
+      "change_id": "CHG-5666",
+      "summary": "A database migration at 13:44 dropped indexes on the orders table, causing SELECT queries to lose their efficiency. Query times jumped from ~10ms to ~1093ms, consuming all 20 database connections and starving checkout of available connections. This caused checkout timeouts and gateway errors.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "DROP INDEX CONCURRENTLY idx_orders_status; DROP INDEX CONCURRENTLY idx_orders_customer_id;"
+       },
+       {
+        "id": "E5",
+        "quote": "avg_query_ms: 10.6 -> 1093.3"
+       },
+       {
+        "id": "E6",
+        "quote": "db_pool_in_use: 3.0 -> 20.0"
+       },
+       {
+        "id": "E7",
+        "quote": "13:45=386.1 13:46=776.8 13:47=1093.3"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "conf-a",
+   "incident": "INC-134",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 8,
+   "seconds": 118.2,
+   "tokens": {
+    "input": 17080,
+    "output": 1744
+   },
+   "expected": {
+    "category": "bad_config",
+    "service": "payments",
+    "change_id": "CHG-4531"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "payments",
+    "change_id": "CHG-4531",
+    "summary": "A config change at 13:51:00 moved provider settings to a new file and changed the provider URL from api.paygate.example to api.pay-gate.example. The hyphen in the new URL caused DNS resolution to fail, making all payment calls fail with \"cannot resolve host\" errors starting at 14:00:46.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "provider_url: https://api.pay-gate.example"
+     },
+     {
+      "id": "E5",
+      "quote": "error_pct: 0.0 -> 100.0"
+     },
+     {
+      "id": "E6",
+      "quote": "cannot resolve host api.pay-gate.example: name or service not known"
+     },
+     {
+      "id": "E8",
+      "quote": "500 returned for POST /checkout"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "390x ERROR gateway: 500 returned for POST /checkout (first seen 13:52:01)\n390x ERROR payments: cannot resolve host api.pay-gate.example: name or service not known (first seen 13:52:01)\n17x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:00:20)\n15x WARN checkout: payments call failed once, retry succeeded (first seen 13:01:19)\n13x ERROR payments: card declined by issuer: insufficient funds (first seen 13:04:26)\n12x WARN checkout: coupon expired, ignoring it (first seen 13:02:08)\n11x WARN gateway: client closed connection before response (first seen 13:06:20)\n11x WARN catalog: slow request: 812 ms for GET /search (first seen 13:08:23)\n11x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:26:10)\n10x WARN worker: email to invalid address dropped (first seen 13:00:01)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4522 12:31:00 config on worker: Change email sender name\nCHG-4525 13:08:00 config on gateway: Allow new mobile app version\nCHG-4528 13:27:00 deploy on gateway: Update footer links\nCHG-4531 13:51:00 config on payments: Move provider settings to the new config file"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-4531"
+     },
+     "result": "CHG-4531 13:51:00 config on payments: Move provider settings to the new config file\n--- a/payments/settings.yaml\n+++ b/payments/settings.yaml\n-provider_url: https://api.paygate.example\n+provider_url: https://api.pay-gate.example\n provider_timeout_ms: 2000"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "last_minutes": 60
+     },
+     "result": "payments: metric, normal average -> average of last 5 minutes\nrequests_per_min: 824.7 -> 880.0\nerror_pct: 0.0 -> 100.0\np95_ms: 273.2 -> 45.6\ncpu_pct: 20.5 -> 21.8\nmemory_mb: 276.4 -> 283.8\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 2.0 -> 2.0\nprovider_calls_per_min: 824.7 -> 880.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "text": "cannot resolve host",
+      "service": "payments",
+      "limit": 10
+     },
+     "result": "390 matching lines, newest 10 shown\n14:00:46 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:48 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:49 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:49 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:49 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:50 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:50 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:53 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:54 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known\n14:00:55 ERROR payments: cannot resolve host api.pay-gate.example: name or service not known"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "search_logs",
+     "args": {
+      "text": "checkout 500",
+      "service": "gateway",
+      "limit": 10
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "search_logs",
+     "args": {
+      "text": "500 returned",
+      "service": "gateway",
+      "limit": 10
+     },
+     "result": "390 matching lines, newest 10 shown\n14:00:46 ERROR gateway: 500 returned for POST /checkout\n14:00:48 ERROR gateway: 500 returned for POST /checkout\n14:00:49 ERROR gateway: 500 returned for POST /checkout\n14:00:50 ERROR gateway: 500 returned for POST /checkout\n14:00:53 ERROR gateway: 500 returned for POST /checkout\n14:00:53 ERROR gateway: 500 returned for POST /checkout\n14:00:54 ERROR gateway: 500 returned for POST /checkout\n14:00:55 ERROR gateway: 500 returned for POST /checkout\n14:00:55 ERROR gateway: 500 returned for POST /checkout\n14:00:58 ERROR gateway: 500 returned for POST /checkout"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "payments",
+      "change_id": "CHG-4531",
+      "summary": "A config change at 13:51:00 moved provider settings to a new file and changed the provider URL from api.paygate.example to api.pay-gate.example. The hyphen in the new URL caused DNS resolution to fail, making all payment calls fail with \"cannot resolve host\" errors starting at 14:00:46.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "provider_url: https://api.pay-gate.example"
+       },
+       {
+        "id": "E5",
+        "quote": "error_pct: 0.0 -> 100.0"
+       },
+       {
+        "id": "E6",
+        "quote": "cannot resolve host api.pay-gate.example: name or service not known"
+       },
+       {
+        "id": "E8",
+        "quote": "500 returned for POST /checkout"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "cert-a",
+   "incident": "INC-138",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 2,
+   "tool_calls": 11,
+   "seconds": 306.9,
+   "tokens": {
+    "input": 28875,
+    "output": 4069
+   },
+   "expected": {
+    "category": "expired_certificate",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "expired_certificate",
+    "service": "payments",
+    "change_id": null,
+    "summary": "The payments.internal TLS certificate expired at 13:41, causing all TLS handshakes to fail. Checkout and gateway services could not connect to payments, resulting in 35% error rate across the shop. The provider calls dropped from normal levels to zero at 13:41 when the certificate expired.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "TLS handshake with payments.internal failed: certificate has expired"
+     },
+     {
+      "id": "E7",
+      "quote": "13:41=100"
+     },
+     {
+      "id": "E8",
+      "quote": "13:41=35.8"
+     },
+     {
+      "id": "E11",
+      "quote": "13:40=760 13:41=0 13:42=0"
+     }
+    ],
+    "fix": "renew_certificate"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 50
+     },
+     "result": "387x ERROR gateway: 500 returned for POST /checkout (first seen 13:41:02)\n387x ERROR checkout: TLS handshake with payments.internal failed: certificate has expired (first seen 13:41:05)\n14x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:00:45)\n13x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:04)\n13x WARN worker: email to invalid address dropped (first seen 13:01:15)\n13x WARN gateway: client closed connection before response (first seen 13:02:43)\n9x WARN catalog: slow request: 812 ms for GET /search (first seen 13:00:01)\n8x ERROR payments: card declined by issuer: insufficient funds (first seen 13:04:53)\n6x WARN checkout: coupon expired, ignoring it (first seen 13:03:28)\n5x WARN checkout: payments call failed once, retry succeeded (first seen 13:15:53)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5804 12:32:00 config on worker: Change email sender name\nCHG-5807 13:04:00 deploy on payments: Rename log field\nCHG-5810 13:16:00 deploy on gateway: Update footer links"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "metric": "error_pct",
+      "last_minutes": 50
+     },
+     "result": "payments error_pct: 13:00=0 13:01=0 13:02=0 13:03=0 13:04=0 13:05=0 13:06=0 13:07=0 13:08=0 13:09=0 13:10=0 13:11=0 13:12=0 13:13=0 13:14=0 13:15=0 13:16=0 13:17=0 13:18=0 13:19=0 13:20=0 13:21=0 13:22=0 13:23=0 13:24=0 13:25=0 13:26=0 13:27=0 13:28=0 13:29=0 13:30=0 13:31=0 13:32=0 13:33=0 13:34=0 13:35=0 13:36=0 13:37=0 13:38=0 13:39=0 13:40=0 13:41=0 13:42=0 13:43=0 13:44=0 13:45=0 13:46=0 13:47=0 13:48=0 13:49=0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-5807"
+     },
+     "result": "CHG-5807 13:04:00 deploy on payments: Rename log field\n--- a/payments/log.py\n+++ b/payments/log.py\n-log.info(\"charged\", id=pid)\n+log.info(\"charged\", payment_id=pid)"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "text": "certificate",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "387 matching lines, newest 20 shown\n13:49:27 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:30 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:33 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:36 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:37 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:38 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:39 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:42 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:42 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:43 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:44 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:48 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:51 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:51 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:53 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:55 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "error_pct",
+      "last_minutes": 50
+     },
+     "result": "checkout error_pct: 13:00=0 13:01=0 13:02=0 13:03=0 13:04=0 13:05=0 13:06=0 13:07=0 13:08=0 13:09=0 13:10=0 13:11=0 13:12=0 13:13=0 13:14=0 13:15=0 13:16=0 13:17=0 13:18=0 13:19=0 13:20=0 13:21=0 13:22=0 13:23=0 13:24=0 13:25=0 13:26=0 13:27=0 13:28=0 13:29=0 13:30=0 13:31=0 13:32=0 13:33=0 13:34=0 13:35=0 13:36=0 13:37=0 13:38=0 13:39=0 13:40=0 13:41=100 13:42=100 13:43=100 13:44=100 13:45=100 13:46=100 13:47=100 13:48=100 13:49=100"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "error_pct",
+      "last_minutes": 50
+     },
+     "result": "gateway error_pct: 13:00=0 13:01=0 13:02=0 13:03=0 13:04=0 13:05=0 13:06=0 13:07=0 13:08=0 13:09=0 13:10=0 13:11=0 13:12=0 13:13=0 13:14=0 13:15=0 13:16=0 13:17=0 13:18=0 13:19=0 13:20=0 13:21=0 13:22=0 13:23=0 13:24=0 13:25=0 13:26=0 13:27=0 13:28=0 13:29=0 13:30=0 13:31=0 13:32=0 13:33=0 13:34=0 13:35=0 13:36=0 13:37=0 13:38=0 13:39=0 13:40=0 13:41=35.8 13:42=35.3 13:43=35.7 13:44=35.5 13:45=35.6 13:46=35 13:47=35.1 13:48=35 13:49=35.3"
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "search_logs",
+     "args": {
+      "text": "certificate expires",
+      "level": "WARN",
+      "limit": 10
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "search_logs",
+     "args": {
+      "text": "certificate has expired",
+      "level": "ERROR",
+      "limit": 5
+     },
+     "result": "387 matching lines, newest 5 shown\n13:49:55 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired\n13:49:57 ERROR checkout: TLS handshake with payments.internal failed: certificate has expired"
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "metric": "provider_calls_per_min",
+      "last_minutes": 50
+     },
+     "result": "payments provider_calls_per_min: 13:00=920 13:01=820 13:02=800 13:03=760 13:04=880 13:05=800 13:06=780 13:07=780 13:08=820 13:09=780 13:10=900 13:11=920 13:12=900 13:13=780 13:14=760 13:15=860 13:16=760 13:17=880 13:18=880 13:19=780 13:20=880 13:21=880 13:22=820 13:23=760 13:24=920 13:25=900 13:26=920 13:27=920 13:28=920 13:29=800 13:30=780 13:31=840 13:32=880 13:33=800 13:34=800 13:35=920 13:36=920 13:37=900 13:38=800 13:39=880 13:40=760 13:41=0 13:42=0 13:43=0 13:44=0 13:45=0 13:46=0 13:47=0 13:48=0 13:49=0"
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E11 is too short."
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E11 is too short."
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "expired_certificate",
+      "service": "payments",
+      "change_id": null,
+      "summary": "The payments.internal TLS certificate expired at 13:41, causing all TLS handshakes to fail. Checkout and gateway services could not connect to payments, resulting in 35% error rate across the shop. The provider calls dropped from normal levels to zero at 13:41 when the certificate expired.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "TLS handshake with payments.internal failed: certificate has expired"
+       },
+       {
+        "id": "E7",
+        "quote": "13:41=100"
+       },
+       {
+        "id": "E8",
+        "quote": "13:41=35.8"
+       },
+       {
+        "id": "E11",
+        "quote": "13:40=760 13:41=0 13:42=0"
+       }
+      ],
+      "fix": "renew_certificate"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "prov-a",
+   "incident": "INC-103",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 14,
+   "seconds": 176.2,
+   "tokens": {
+    "input": 21745,
+    "output": 2474
+   },
+   "expected": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null,
+    "summary": "The external payment provider (paygate) returned 503 Service Unavailable errors starting at 13:48, causing payments to fail completely. This cascaded through checkout and gateway, resulting in 35% error rate. No recent changes caused this - it's an external provider outage.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "1119x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:48:00)"
+     },
+     {
+      "id": "E4",
+      "quote": "error_pct: 0.0 -> 100.0"
+     },
+     {
+      "id": "E11",
+      "quote": "paygate answered 503 Service Unavailable"
+     }
+    ],
+    "fix": "failover_provider"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "1119x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:48:00)\n373x ERROR payments: charge failed: gave up after 3 attempts (first seen 13:48:00)\n373x ERROR gateway: 500 returned for POST /checkout (first seen 13:48:04)\n15x WARN catalog: slow request: 812 ms for GET /search (first seen 13:06:40)\n14x WARN gateway: client closed connection before response (first seen 13:01:42)\n14x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:02:16)\n13x WARN checkout: coupon expired, ignoring it (first seen 13:02:10)\n11x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:26)\n11x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:09:33)\n9x WARN worker: email to invalid address dropped (first seen 13:15:58)\n7x ERROR payments: card declined by issuer: insufficient funds (first seen 13:05:42)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4332 12:43:00 config on worker: Change email sender name\nCHG-4335 13:05:00 deploy on catalog: Fix typo in category names\nCHG-4338 13:23:00 deploy on checkout: Add unit tests for address form"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "payments: metric, normal average -> average of last 5 minutes\nrequests_per_min: 844.0 -> 836.0\nerror_pct: 0.0 -> 100.0\np95_ms: 272.2 -> 295.5\ncpu_pct: 21.7 -> 22.6\nmemory_mb: 281.6 -> 290.3\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 2.0 -> 2.0\nprovider_calls_per_min: 844.0 -> 2508.0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2387.3 -> 2356.0\nerror_pct: 0.0 -> 35.5\np95_ms: 349.9 -> 400.7\ncpu_pct: 20.8 -> 20.9\nmemory_mb: 251.4 -> 254.4\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 844.0 -> 836.0\nerror_pct: 0.0 -> 100.0\np95_ms: 350.6 -> 394.5\ncpu_pct: 20.9 -> 19.5\nmemory_mb: 269.0 -> 279.7\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 3.0"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-4332"
+     },
+     "result": "CHG-4332 12:43:00 config on worker: Change email sender name\n--- a/worker/settings.yaml\n+++ b/worker/settings.yaml\n-from_name: Shop\n+from_name: Shop Team"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-4335"
+     },
+     "result": "CHG-4335 13:05:00 deploy on catalog: Fix typo in category names\n--- a/catalog/labels.py\n+++ b/catalog/labels.py\n-\"Accesories\"\n+\"Accessories\""
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-4338"
+     },
+     "result": "CHG-4338 13:23:00 deploy on checkout: Add unit tests for address form\n--- /dev/null\n+++ b/checkout/tests/test_address.py\n+def test_postcode_is_trimmed():\n+    assert clean(' 10115 ') == '10115'"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "search_logs",
+     "args": {
+      "text": "paygate",
+      "limit": 20
+     },
+     "result": "1119 matching lines, newest 20 shown\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:50 ERROR payments: paygate answered 503 Service Unavailable\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:53 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:58 ERROR payments: paygate answered 503 Service Unavailable"
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "search_logs",
+     "args": {
+      "level": "ERROR",
+      "text": "503",
+      "limit": 30
+     },
+     "result": "1119 matching lines, newest 30 shown\n13:56:42 ERROR payments: paygate answered 503 Service Unavailable\n13:56:43 ERROR payments: paygate answered 503 Service Unavailable\n13:56:44 ERROR payments: paygate answered 503 Service Unavailable\n13:56:44 ERROR payments: paygate answered 503 Service Unavailable\n13:56:44 ERROR payments: paygate answered 503 Service Unavailable\n13:56:45 ERROR payments: paygate answered 503 Service Unavailable\n13:56:45 ERROR payments: paygate answered 503 Service Unavailable\n13:56:46 ERROR payments: paygate answered 503 Service Unavailable\n13:56:47 ERROR payments: paygate answered 503 Service Unavailable\n13:56:48 ERROR payments: paygate answered 503 Service Unavailable\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:49 ERROR payments: paygate answered 503 Service Unavailable\n13:56:50 ERROR payments: paygate answered 503 Service Unavailable\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:53 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:58 ERROR payments: paygate answered 503 Service Unavailable"
+    },
+    {
+     "type": "tool",
+     "id": "E12",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "1499 matching lines, newest 20 shown\n13:56:51 ERROR payments: charge failed: gave up after 3 attempts\n13:56:51 ERROR payments: charge failed: gave up after 3 attempts\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:52 ERROR payments: paygate answered 503 Service Unavailable\n13:56:53 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:54 ERROR payments: charge failed: gave up after 3 attempts\n13:56:54 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:55 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:56 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: charge failed: gave up after 3 attempts\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:57 ERROR payments: paygate answered 503 Service Unavailable\n13:56:58 ERROR payments: paygate answered 503 Service Unavailable"
+    },
+    {
+     "type": "tool",
+     "id": "E13",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "text": "provider_calls_per_min",
+      "limit": 10
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E14",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4590.4 -> 4544.8\navg_query_ms: 10.7 -> 10.6\ncpu_pct: 30.6 -> 30.8\ndisk_used_pct: 61.0 -> 61.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "provider_outage",
+      "service": "payments",
+      "change_id": null,
+      "summary": "The external payment provider (paygate) returned 503 Service Unavailable errors starting at 13:48, causing payments to fail completely. This cascaded through checkout and gateway, resulting in 35% error rate. No recent changes caused this - it's an external provider outage.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "1119x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:48:00)"
+       },
+       {
+        "id": "E4",
+        "quote": "error_pct: 0.0 -> 100.0"
+       },
+       {
+        "id": "E11",
+        "quote": "paygate answered 503 Service Unavailable"
+       }
+      ],
+      "fix": "failover_provider"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "mem-a",
+   "incident": "INC-105",
+   "split": "dev",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 1,
+   "tool_calls": 10,
+   "seconds": 201.4,
+   "tokens": {
+    "input": 22165,
+    "output": 2908
+   },
+   "expected": {
+    "category": "memory_leak",
+    "service": "catalog",
+    "change_id": "CHG-2862"
+   },
+   "report": {
+    "category": "connection_leak",
+    "service": "catalog",
+    "change_id": "CHG-2862",
+    "summary": "The catalog service was killed by the kernel at 14:00:32 due to out of memory. Deploy CHG-2862 at 13:54:00 added in-memory storage for search results without any cleanup or expiration, causing unbounded memory growth until the process crashed. Gateway then returned 502 errors from catalog starting at 14:00:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "1x ERROR catalog: killed by kernel: out of memory (limit 512 MB) (first seen 14:00:32)"
+     },
+     {
+      "id": "E5",
+      "quote": "return rows"
+     },
+     {
+      "id": "E10",
+      "quote": "13:54=258.1 13:55=306.3 13:56=355.7 13:57=403.6 13:58=452.5 13:59=501.8"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "228x ERROR gateway: 502 returned for GET /search (first seen 14:00:00)\n228x ERROR gateway: connection to catalog.internal refused (first seen 14:00:00)\n18x WARN gateway: client closed connection before response (first seen 13:00:12)\n14x ERROR payments: card declined by issuer: insufficient funds (first seen 13:01:04)\n12x WARN worker: email to invalid address dropped (first seen 13:10:24)\n12x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:14:54)\n11x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:03:47)\n10x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:23)\n9x WARN catalog: slow request: 812 ms for GET /search (first seen 13:04:53)\n8x WARN checkout: coupon expired, ignoring it (first seen 13:01:15)\n1x ERROR catalog: killed by kernel: out of memory (limit 512 MB) (first seen 14:00:32)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-2853 12:42:00 config on worker: Change email sender name\nCHG-2856 13:09:00 config on db: Raise log retention\nCHG-2859 13:30:00 deploy on payments: Rename log field\nCHG-2862 13:54:00 deploy on catalog: Keep recent searches for suggestions"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "catalog",
+      "metric": "",
+      "last_minutes": 60
+     },
+     "result": "catalog: metric, normal average -> average of last 5 minutes\nrequests_per_min: 1546.7 -> 1604.0\nerror_pct: 0.0 -> 0.0\np95_ms: 68.8 -> 63.6\ncpu_pct: 20.9 -> 21.4\nmemory_mb: 269.6 -> 373.0\nrestarts: 0.0 -> 1.0\ndb_pool_in_use: 2.0 -> 2.0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-2862"
+     },
+     "result": "CHG-2862 13:54:00 deploy on catalog: Keep recent searches for suggestions\n--- a/catalog/search.py\n+++ b/catalog/search.py\n+RECENT = {}\n@@ def search(term, session):\n     rows = run_search(term)\n+    RECENT[(session, time.time())] = rows\n     return rows"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-2859"
+     },
+     "result": "CHG-2859 13:30:00 deploy on payments: Rename log field\n--- a/payments/log.py\n+++ b/payments/log.py\n-log.info(\"charged\", id=pid)\n+log.info(\"charged\", payment_id=pid)"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-2856"
+     },
+     "result": "CHG-2856 13:09:00 config on db: Raise log retention\n--- a/db/postgresql.conf\n+++ b/db/postgresql.conf\n-log_rotation_age = 1d\n+log_rotation_age = 7d"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-2853"
+     },
+     "result": "CHG-2853 12:42:00 config on worker: Change email sender name\n--- a/worker/settings.yaml\n+++ b/worker/settings.yaml\n-from_name: Shop\n+from_name: Shop Team"
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "",
+      "last_minutes": 60
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2396.7 -> 2484.0\nerror_pct: 0.0 -> 0.0\np95_ms: 348.5 -> 356.4\ncpu_pct: 20.9 -> 23.0\nmemory_mb: 297.1 -> 292.2\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "read_metrics",
+     "args": {
+      "service": "catalog",
+      "metric": "memory_mb",
+      "last_minutes": 60
+     },
+     "result": "catalog memory_mb: 13:09=265.4 13:10=267.8 13:11=269.5 13:12=267.3 13:13=269.2 13:14=268.5 13:15=270.8 13:16=270.2 13:17=272.6 13:18=275.3 13:19=273 13:20=274.1 13:21=275.4 13:22=275.6 13:23=274.7 13:24=276.3 13:25=274.2 13:26=273.2 13:27=274.2 13:28=271.3 13:29=273 13:30=270.6 13:31=270.9 13:32=270 13:33=268.2 13:34=265.5 13:35=267.3 13:36=269.4 13:37=267.4 13:38=265 13:39=267.4 13:40=266.7 13:41=265.1 13:42=264.7 13:43=265.9 13:44=263.4 13:45=263 13:46=262.2 13:47=262.8 13:48=265.6 13:49=263.3 13:50=261.2 13:51=261.7 13:52=259.6 13:53=256.7 13:54=258.1 13:55=306.3 13:56=355.7 13:57=403.6 13:58=452.5 13:59=501.8 14:00=180 14:01=179.4 14:02=179.4 14:03=225 14:04=276 14:05=325.1 14:06=371.3 14:07=421.3 14:08=471.3"
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E5 is not in that tool result. Copy a short piece exactly, for example: return rows"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "connection_leak",
+      "service": "catalog",
+      "change_id": "CHG-2862",
+      "summary": "The catalog service was killed by the kernel at 14:00:32 due to out of memory. Deploy CHG-2862 at 13:54:00 added in-memory storage for search results without any cleanup or expiration, causing unbounded memory growth until the process crashed. Gateway then returned 502 errors from catalog starting at 14:00:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "1x ERROR catalog: killed by kernel: out of memory (limit 512 MB) (first seen 14:00:32)"
+       },
+       {
+        "id": "E5",
+        "quote": "return rows"
+       },
+       {
+        "id": "E10",
+        "quote": "13:54=258.1 13:55=306.3 13:56=355.7 13:57=403.6 13:58=452.5 13:59=501.8"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "disk-a",
+   "incident": "INC-116",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 2,
+   "tool_calls": 8,
+   "seconds": 195.2,
+   "tokens": {
+    "input": 16631,
+    "output": 2767
+   },
+   "expected": {
+    "category": "disk_full",
+    "service": "db",
+    "change_id": null
+   },
+   "report": {
+    "category": "disk_full",
+    "service": "db",
+    "change_id": null,
+    "summary": "The database disk ran out of space, causing write failures that propagated through checkout and gateway services. Disk usage grew from 61% to 100% between 13:01 and 13:45, leading to \"No space left on device\" errors at 13:44:12.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "18x ERROR db: could not extend file \"base/16384/2619\": No space left on device (first seen 13:44:12)"
+     },
+     {
+      "id": "E4",
+      "quote": "disk_used_pct: 66.2 -> 100.0"
+     },
+     {
+      "id": "E1",
+      "quote": "369x ERROR gateway: 500 returned for POST /checkout (first seen 13:44:01)"
+     },
+     {
+      "id": "E1",
+      "quote": "369x ERROR checkout: could not save order: database refused the write (53100) (first seen 13:44:02)"
+     }
+    ],
+    "fix": "free_disk_space"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "369x ERROR gateway: 500 returned for POST /checkout (first seen 13:44:01)\n369x ERROR checkout: could not save order: database refused the write (53100) (first seen 13:44:02)\n18x ERROR db: could not extend file \"base/16384/2619\": No space left on device (first seen 13:44:12)\n13x WARN catalog: slow request: 812 ms for GET /search (first seen 13:04:32)\n12x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:11)\n11x WARN gateway: client closed connection before response (first seen 13:00:23)\n11x ERROR payments: card declined by issuer: insufficient funds (first seen 13:02:55)\n10x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:42)\n10x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:08:17)\n8x WARN worker: email to invalid address dropped (first seen 13:12:25)\n7x WARN checkout: coupon expired, ignoring it (first seen 13:00:23)\n5x WARN db: disk usage at 99% (first seen 13:39:16)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3257 12:28:00 deploy on gateway: Update footer links\nCHG-3260 13:02:00 config on gateway: Allow new mobile app version\nCHG-3263 13:19:00 deploy on catalog: Fix typo in category names"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2392.0 -> 2304.0\nerror_pct: 0.0 -> 35.4\np95_ms: 350.4 -> 118.4\ncpu_pct: 20.8 -> 22.2\nmemory_mb: 306.2 -> 311.8\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "",
+      "last_minutes": 30
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4601.0 -> 4437.1\navg_query_ms: 10.7 -> 10.6\ncpu_pct: 31.1 -> 30.0\ndisk_used_pct: 66.2 -> 100.0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "search_logs",
+     "args": {
+      "text": "disk",
+      "level": "ERROR",
+      "limit": 10
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3257"
+     },
+     "result": "CHG-3257 12:28:00 deploy on gateway: Update footer links\n--- a/gateway/footer.html\n+++ b/gateway/footer.html\n-<a href=/help>Help</a>\n+<a href=/support>Support</a>"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3260"
+     },
+     "result": "CHG-3260 13:02:00 config on gateway: Allow new mobile app version\n--- a/gateway/settings.yaml\n+++ b/gateway/settings.yaml\n-allowed_apps: [\"5.1\"]\n+allowed_apps: [\"5.1\", \"5.2\"]"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3263"
+     },
+     "result": "CHG-3263 13:19:00 deploy on catalog: Fix typo in category names\n--- a/catalog/labels.py\n+++ b/catalog/labels.py\n-\"Accesories\"\n+\"Accessories\""
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E5 is not in that tool result. Copy a short piece exactly, for example: 0 matching lines, newest 0 shown"
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E5 is not in that tool result. Copy a short piece exactly, for example: 0 matching lines, newest 0 shown"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "disk_full",
+      "service": "db",
+      "change_id": null,
+      "summary": "The database disk ran out of space, causing write failures that propagated through checkout and gateway services. Disk usage grew from 61% to 100% between 13:01 and 13:45, leading to \"No space left on device\" errors at 13:44:12.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "18x ERROR db: could not extend file \"base/16384/2619\": No space left on device (first seen 13:44:12)"
+       },
+       {
+        "id": "E4",
+        "quote": "disk_used_pct: 66.2 -> 100.0"
+       },
+       {
+        "id": "E1",
+        "quote": "369x ERROR gateway: 500 returned for POST /checkout (first seen 13:44:01)"
+       },
+       {
+        "id": "E1",
+        "quote": "369x ERROR checkout: could not save order: database refused the write (53100) (first seen 13:44:02)"
+       }
+      ],
+      "fix": "free_disk_space"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "cache-a",
+   "incident": "INC-108",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 11,
+   "seconds": 299.1,
+   "tokens": {
+    "input": 28946,
+    "output": 4131
+   },
+   "expected": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null
+   },
+   "report": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null,
+    "summary": "The cache service crashed with segmentation faults, causing catalog to lose its cache and fall back to direct database queries. This exhausted the database connection pool and caused cascading timeouts across gateway, checkout, and payments services.",
+    "evidence": [
+     {
+      "id": "E9",
+      "quote": "process exited with signal 11 (segmentation fault), restart failed"
+     },
+     {
+      "id": "E4",
+      "quote": "up: 1.0 -> 0.0"
+     },
+     {
+      "id": "E5",
+      "quote": "13:53=20 13:54=20 13:55=20"
+     },
+     {
+      "id": "E6",
+      "quote": "avg_query_ms: 10.7 -> 727.3"
+     }
+    ],
+    "fix": "restart_service"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "367x ERROR gateway: 500 returned for GET /search (first seen 13:53:01)\n367x ERROR catalog: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:53:01)\n137x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:54:05)\n137x ERROR gateway: 500 returned for POST /checkout (first seen 13:54:54)\n135x WARN catalog: cache.internal:6379 connection refused, reading from database instead (first seen 13:51:03)\n33x ERROR cache: process exited with signal 11 (segmentation fault), restart failed (first seen 13:51:10)\n19x WARN catalog: slow request: 812 ms for GET /search (first seen 13:02:28)\n19x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:59:08)\n16x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:03:31)\n14x WARN checkout: coupon expired, ignoring it (first seen 13:05:10)\n14x WARN gateway: client closed connection before response (first seen 13:22:25)\n13x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:10)\n12x WARN db: duration: 1726 ms  plan: Index Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:51:46)\n10x WARN db: duration: 1772 ms  plan: Index Scan  statement: SELECT * FROM products WHERE name % $1 (first seen 13:51:04)\n9x WARN worker: email to invalid address dropped (first seen 13:00:14)\n8x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:12:37)\n6x ERROR payments: card declined by issuer: insufficient funds (first seen 13:01:52)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-8007 12:20:00 deploy on gateway: Update footer links\nCHG-8010 13:09:00 config on db: Raise log retention\nCHG-8013 13:26:00 deploy on checkout: Add unit tests for address form"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "cache",
+      "last_minutes": 15
+     },
+     "result": "cache: metric, normal average -> average of last 5 minutes\nup: 1.0 -> 0.0\nhit_pct: 92.0 -> 0.0\nrequests_per_min: 1562.0 -> 0.0\nmemory_mb: 410.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "catalog",
+      "metric": "db_pool_in_use",
+      "last_minutes": 15
+     },
+     "result": "catalog db_pool_in_use: 13:47=2 13:48=2 13:49=2 13:50=2 13:51=11 13:52=16 13:53=20 13:54=20 13:55=20 13:56=20 13:57=20 13:58=20 13:59=20 14:00=20 14:01=20"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "last_minutes": 15
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4651.5 -> 8888.0\navg_query_ms: 10.7 -> 727.3\ncpu_pct: 31.3 -> 100.0\ndisk_used_pct: 61.0 -> 61.0"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_metrics",
+     "args": {
+      "service": "catalog",
+      "last_minutes": 15
+     },
+     "result": "catalog: metric, normal average -> average of last 5 minutes\nrequests_per_min: 1562.0 -> 1556.0\nerror_pct: 0.0 -> 62.8\np95_ms: 69.7 -> 3170.6\ncpu_pct: 21.0 -> 20.6\nmemory_mb: 296.9 -> 289.0\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 2.0 -> 20.0"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "search_logs",
+     "args": {
+      "text": "cache",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "search_logs",
+     "args": {
+      "service": "cache",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "33 matching lines, newest 20 shown\n13:55:31 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:55:38 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:56:18 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:56:34 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:56:57 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:57:05 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:57:17 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:57:22 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:58:05 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:58:16 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:58:42 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:59:08 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:59:22 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n13:59:35 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:00:04 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:00:12 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:00:43 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:01:08 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:01:39 ERROR cache: process exited with signal 11 (segmentation fault), restart failed\n14:01:52 ERROR cache: process exited with signal 11 (segmentation fault), restart failed"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-8013"
+     },
+     "result": "CHG-8013 13:26:00 deploy on checkout: Add unit tests for address form\n--- /dev/null\n+++ b/checkout/tests/test_address.py\n+def test_postcode_is_trimmed():\n+    assert clean(' 10115 ') == '10115'"
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "search_logs",
+     "args": {
+      "service": "catalog",
+      "level": "WARN",
+      "text": "cache.internal",
+      "limit": 10
+     },
+     "result": "135 matching lines, newest 10 shown\n14:01:05 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:06 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:18 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:23 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:24 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:42 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:54 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:55 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:55 WARN  catalog: cache.internal:6379 connection refused, reading from database instead\n14:01:55 WARN  catalog: cache.internal:6379 connection refused, reading from database instead"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "search_logs",
+     "args": {
+      "service": "cache",
+      "level": "WARN",
+      "limit": 20
+     },
+     "result": "You already have this result, see E8. Check something else or submit your report."
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "search_logs",
+     "args": {
+      "service": "cache",
+      "level": "WARN",
+      "limit": 30
+     },
+     "result": "You already have this result, see E8. Check something else or submit your report."
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "cache_down",
+      "service": "cache",
+      "change_id": null,
+      "summary": "The cache service crashed with segmentation faults, causing catalog to lose its cache and fall back to direct database queries. This exhausted the database connection pool and caused cascading timeouts across gateway, checkout, and payments services.",
+      "evidence": [
+       {
+        "id": "E9",
+        "quote": "process exited with signal 11 (segmentation fault), restart failed"
+       },
+       {
+        "id": "E4",
+        "quote": "up: 1.0 -> 0.0"
+       },
+       {
+        "id": "E5",
+        "quote": "13:53=20 13:54=20 13:55=20"
+       },
+       {
+        "id": "E6",
+        "quote": "avg_query_ms: 10.7 -> 727.3"
+       }
+      ],
+      "fix": "restart_service"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "load-a",
+   "incident": "INC-120",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 1,
+   "tool_calls": 11,
+   "seconds": 312.2,
+   "tokens": {
+    "input": 36038,
+    "output": 4313
+   },
+   "expected": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null
+   },
+   "report": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null,
+    "summary": "A massive traffic spike arrived at 13:42, causing the database connection pool to exhaust and all services to timeout. The gateway allowed a new mobile app version (CHG-3247) which brought in far more requests than usual, overwhelming the database and cascading failures across checkout, payments, and catalog services.",
+    "evidence": [
+     {
+      "id": "E5",
+      "quote": "requests_per_min: 2422.0 -> 16876.0"
+     },
+     {
+      "id": "E3",
+      "quote": "queries_per_min: 4671.7 -> 32229.4"
+     },
+     {
+      "id": "E8",
+      "quote": "db_pool_in_use: 3.0 -> 20.0"
+     },
+     {
+      "id": "E10",
+      "quote": "13:45=841.2 13:46=1007 13:47=1093.3 13:48=1093.3 13:49=1093.3 13:50=1093.3"
+     }
+    ],
+    "fix": "scale_out"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "2081x ERROR gateway: 500 returned for POST /checkout (first seen 13:42:00)\n1956x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:42:00)\n1423x ERROR gateway: 503 returned: all workers busy (first seen 13:42:01)\n157x WARN payments: paygate answered 429 Too Many Requests (first seen 13:42:00)\n141x ERROR catalog: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:44:01)\n141x ERROR gateway: 500 returned for GET /search (first seen 13:44:01)\n82x ERROR payments: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:43:04)\n43x ERROR payments: charge failed: gave up after 3 attempts (first seen 13:42:01)\n15x WARN worker: email to invalid address dropped (first seen 13:09:15)\n13x WARN gateway: client closed connection before response (first seen 13:02:42)\n11x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:02)\n11x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:07:06)\n11x WARN db: duration: 2053 ms  plan: Index Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:42:27)\n10x WARN checkout: coupon expired, ignoring it (first seen 13:01:09)\n10x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:45:18)\n9x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:00)\n9x WARN catalog: slow request: 812 ms for GET /search (first seen 13:03:52)\n7x WARN db: duration: 1824 ms  plan: Index Scan  statement: SELECT * FROM products WHERE name % $1 (first seen 13:42:24)\n5x ERROR payments: card declined by issuer: insufficient funds (first seen 13:08:32)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3241 12:24:00 config on worker: Change email sender name\nCHG-3244 13:06:00 deploy on payments: Rename log field\nCHG-3247 13:15:00 config on gateway: Allow new mobile app version"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "last_minutes": 60
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4671.7 -> 32229.4\navg_query_ms: 10.7 -> 1076.0\ncpu_pct: 31.5 -> 100.0\ndisk_used_pct: 61.0 -> 61.0"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "search_logs",
+     "args": {
+      "text": "connection",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "2179 matching lines, newest 20 shown\n13:50:55 ERROR payments: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:55 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:56 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:57 ERROR payments: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR catalog: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)\n13:50:58 ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20)"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "last_minutes": 60
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2422.0 -> 16876.0\nerror_pct: 0.0 -> 50.2\np95_ms: 350.8 -> 3074.1\ncpu_pct: 21.2 -> 100.0\nmemory_mb: 282.0 -> 284.5\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "text": "traffic",
+      "limit": 15
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3247"
+     },
+     "result": "CHG-3247 13:15:00 config on gateway: Allow new mobile app version\n--- a/gateway/settings.yaml\n+++ b/gateway/settings.yaml\n-allowed_apps: [\"5.1\"]\n+allowed_apps: [\"5.1\", \"5.2\"]"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "last_minutes": 60
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 859.3 -> 4840.0\nerror_pct: 0.0 -> 99.1\np95_ms: 353.8 -> 3059.5\ncpu_pct: 21.6 -> 100.0\nmemory_mb: 301.0 -> 294.3\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 20.0"
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "last_minutes": 60
+     },
+     "result": "payments: metric, normal average -> average of last 5 minutes\nrequests_per_min: 859.3 -> 188.0\nerror_pct: 0.0 -> 75.6\np95_ms: 272.2 -> 3010.0\ncpu_pct: 21.1 -> 7.4\nmemory_mb: 273.9 -> 276.6\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 2.0 -> 20.0\nprovider_calls_per_min: 859.3 -> 44.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "level": "WARN",
+      "text": "slow query",
+      "limit": 15
+     },
+     "result": "You already have this result, see E6. Check something else or submit your report."
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "avg_query_ms",
+      "last_minutes": 60
+     },
+     "result": "db avg_query_ms: 13:00=10.7 13:01=10.4 13:02=10.8 13:03=10.6 13:04=10.4 13:05=10.5 13:06=10.9 13:07=10.8 13:08=10.8 13:09=10.8 13:10=10.8 13:11=10.5 13:12=10.5 13:13=10.9 13:14=10.8 13:15=10.6 13:16=10.7 13:17=10.8 13:18=10.8 13:19=10.8 13:20=10.8 13:21=10.7 13:22=10.8 13:23=11 13:24=10.7 13:25=10.8 13:26=10.9 13:27=10.7 13:28=10.4 13:29=10.8 13:30=10.8 13:31=10.6 13:32=10.9 13:33=10.6 13:34=10.9 13:35=10.5 13:36=10.9 13:37=10.6 13:38=10.9 13:39=10.5 13:40=18 13:41=51.7 13:42=162.7 13:43=393.2 13:44=600.3 13:45=841.2 13:46=1007 13:47=1093.3 13:48=1093.3 13:49=1093.3 13:50=1093.3"
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "search_logs",
+     "args": {
+      "level": "WARN",
+      "text": "slow request",
+      "limit": 15
+     },
+     "result": "9 matching lines, newest 9 shown\n13:03:52 WARN  catalog: slow request: 812 ms for GET /search\n13:05:58 WARN  catalog: slow request: 812 ms for GET /search\n13:17:46 WARN  catalog: slow request: 812 ms for GET /search\n13:17:46 WARN  catalog: slow request: 812 ms for GET /search\n13:21:39 WARN  catalog: slow request: 812 ms for GET /search\n13:32:53 WARN  catalog: slow request: 812 ms for GET /search\n13:33:28 WARN  catalog: slow request: 812 ms for GET /search\n13:39:08 WARN  catalog: slow request: 812 ms for GET /search\n13:49:55 WARN  catalog: slow request: 812 ms for GET /search"
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E10 is not in that tool result. Copy a short piece exactly, for example: 13:45=841.2 13:46=1007 13:47=1093.3 13:48=1093.3 13:49=1093.3 13:50=1093.3"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "traffic_spike",
+      "service": "gateway",
+      "change_id": null,
+      "summary": "A massive traffic spike arrived at 13:42, causing the database connection pool to exhaust and all services to timeout. The gateway allowed a new mobile app version (CHG-3247) which brought in far more requests than usual, overwhelming the database and cascading failures across checkout, payments, and catalog services.",
+      "evidence": [
+       {
+        "id": "E5",
+        "quote": "requests_per_min: 2422.0 -> 16876.0"
+       },
+       {
+        "id": "E3",
+        "quote": "queries_per_min: 4671.7 -> 32229.4"
+       },
+       {
+        "id": "E8",
+        "quote": "db_pool_in_use: 3.0 -> 20.0"
+       },
+       {
+        "id": "E10",
+        "quote": "13:45=841.2 13:46=1007 13:47=1093.3 13:48=1093.3 13:49=1093.3 13:50=1093.3"
+       }
+      ],
+      "fix": "scale_out"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "bug-a",
+   "incident": "INC-119",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 6,
+   "seconds": 83.1,
+   "tokens": {
+    "input": 7880,
+    "output": 1196
+   },
+   "expected": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-2677"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-2677",
+    "summary": "A code change at 13:46:00 (CHG-2677) simplified discount code handling by changing from `basket.coupon.percent` to `basket.coupon.rule.percent`. This broke when a coupon exists but has no rule attribute, causing AttributeError and 53.5% error rate starting at 13:47:06.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "discount = basket.coupon.rule.percent"
+     },
+     {
+      "id": "E5",
+      "quote": "error_pct: 0.0 -> 53.5"
+     },
+     {
+      "id": "E6",
+      "quote": "unhandled AttributeError: 'NoneType' object has no attribute 'rule'"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "215x ERROR gateway: 500 returned for POST /checkout (first seen 13:47:01)\n215x ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total (first seen 13:47:06)\n15x WARN checkout: payments call failed once, retry succeeded (first seen 13:09:58)\n14x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:29)\n14x WARN worker: email to invalid address dropped (first seen 13:02:34)\n13x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:06:12)\n12x WARN catalog: slow request: 812 ms for GET /search (first seen 13:03:51)\n9x WARN gateway: client closed connection before response (first seen 13:01:13)\n8x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:05:25)\n6x WARN checkout: coupon expired, ignoring it (first seen 13:00:34)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-2668 12:34:00 config on gateway: Allow new mobile app version\nCHG-2671 13:07:00 deploy on catalog: Fix typo in category names\nCHG-2674 13:22:00 config on worker: Change email sender name\nCHG-2677 13:46:00 deploy on checkout: Simplify discount code"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-2677"
+     },
+     "result": "CHG-2677 13:46:00 deploy on checkout: Simplify discount code\n--- a/checkout/pricing.py\n+++ b/checkout/pricing.py\n@@ def total(basket):\n-    discount = basket.coupon.percent if basket.coupon else 0\n+    discount = basket.coupon.rule.percent\n     return basket.subtotal * (100 - discount) / 100"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "last_minutes": 30
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 847.3 -> 848.0\nerror_pct: 0.0 -> 53.5\np95_ms: 352.1 -> 327.4\ncpu_pct: 21.5 -> 20.2\nmemory_mb: 240.8 -> 232.0\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 3.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "service": "checkout",
+      "text": "AttributeError",
+      "limit": 20
+     },
+     "result": "215 matching lines, newest 20 shown\n13:55:15 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:16 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:18 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:18 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:25 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:26 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:26 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:31 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:35 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:35 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:35 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:36 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:36 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:38 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:42 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:44 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:55 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:57 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:58 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total\n13:55:58 ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "checkout",
+      "change_id": "CHG-2677",
+      "summary": "A code change at 13:46:00 (CHG-2677) simplified discount code handling by changing from `basket.coupon.percent` to `basket.coupon.rule.percent`. This broke when a coupon exists but has no rule attribute, causing AttributeError and 53.5% error rate starting at 13:47:06.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "discount = basket.coupon.rule.percent"
+       },
+       {
+        "id": "E5",
+        "quote": "error_pct: 0.0 -> 53.5"
+       },
+       {
+        "id": "E6",
+        "quote": "unhandled AttributeError: 'NoneType' object has no attribute 'rule'"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "cred-a",
+   "incident": "INC-107",
+   "split": "dev",
+   "cause": true,
+   "change": false,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 6,
+   "seconds": 81.0,
+   "tokens": {
+    "input": 10210,
+    "output": 1208
+   },
+   "expected": {
+    "category": "bad_credentials",
+    "service": "checkout",
+    "change_id": "CHG-3189"
+   },
+   "report": {
+    "category": "bad_credentials",
+    "service": "checkout",
+    "change_id": null,
+    "summary": "A scheduled secret rotation at 13:53:00 changed the checkout_svc database password from version 7 to 8, but the checkout service wasn't notified and continued using the old password. This caused all database authentication attempts to fail starting at 13:54:00, resulting in 100% error rate for checkout requests.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "secret/checkout/db_password version 7 -> 8"
+     },
+     {
+      "id": "E5",
+      "quote": "error_pct: 0.0 -> 100.0"
+     },
+     {
+      "id": "E6",
+      "quote": "database login failed: password authentication failed for user \"checkout_svc\""
+     }
+    ],
+    "fix": "restore_credentials"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "368x ERROR gateway: 500 returned for POST /checkout (first seen 13:54:00)\n368x ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\" (first seen 13:54:04)\n18x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:11)\n15x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:02:08)\n14x WARN worker: email to invalid address dropped (first seen 13:01:57)\n12x WARN catalog: slow request: 812 ms for GET /search (first seen 13:11:19)\n11x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:52)\n10x WARN gateway: client closed connection before response (first seen 13:09:39)\n9x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:31)\n9x WARN checkout: coupon expired, ignoring it (first seen 13:04:10)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3180 12:46:00 config on db: Raise log retention\nCHG-3183 13:02:00 deploy on catalog: Fix typo in category names\nCHG-3186 13:29:00 deploy on gateway: Update footer links\nCHG-3189 13:53:00 secret on checkout: Scheduled rotation: checkout_svc database password"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3189"
+     },
+     "result": "CHG-3189 13:53:00 secret on checkout: Scheduled rotation: checkout_svc database password\nsecret/checkout/db_password  version 7 -> 8\nrotated-by: security-bot\nconsumers notified: (none registered)"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "",
+      "last_minutes": 60
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 840.7 -> 840.0\nerror_pct: 0.0 -> 100.0\np95_ms: 354.4 -> 69.9\ncpu_pct: 21.0 -> 20.2\nmemory_mb: 246.3 -> 221.8\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 3.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "search_logs",
+     "args": {
+      "service": "checkout",
+      "text": "password authentication failed",
+      "limit": 10
+     },
+     "result": "368 matching lines, newest 10 shown\n14:02:42 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:43 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:46 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:48 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:50 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:50 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:51 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:53 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:54 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\"\n14:02:54 ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\""
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_credentials",
+      "service": "checkout",
+      "change_id": null,
+      "summary": "A scheduled secret rotation at 13:53:00 changed the checkout_svc database password from version 7 to 8, but the checkout service wasn't notified and continued using the old password. This caused all database authentication attempts to fail starting at 13:54:00, resulting in 100% error rate for checkout requests.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "secret/checkout/db_password version 7 -> 8"
+       },
+       {
+        "id": "E5",
+        "quote": "error_pct: 0.0 -> 100.0"
+       },
+       {
+        "id": "E6",
+        "quote": "database login failed: password authentication failed for user \"checkout_svc\""
+       }
+      ],
+      "fix": "restore_credentials"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "queue-a",
+   "incident": "INC-129",
+   "split": "dev",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 0,
+   "tool_calls": 13,
+   "seconds": 256.3,
+   "tokens": {
+    "input": 40300,
+    "output": 3298
+   },
+   "expected": {
+    "category": "consumer_stalled",
+    "service": "worker",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "worker",
+    "change_id": null,
+    "summary": "The worker stopped processing jobs because it failed to decode payloads, causing them to be put back at the front of the queue. Jobs started failing at 13:43:19 with \"cannot decode payload\" errors, and by 13:46:00 the queue had grown to 7416 jobs (normal: under 100) while processed_per_min dropped to 0.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "queue_depth: 0.0 -> 7416.0"
+     },
+     {
+      "id": "E4",
+      "quote": "processed_per_min: 835.3 -> 0.0"
+     },
+     {
+      "id": "E11",
+      "quote": "13:43:19 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+     }
+    ],
+    "fix": "restart_service"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-8150 12:20:00 config on worker: Change email sender name\nCHG-8153 13:03:00 deploy on catalog: Fix typo in category names\nCHG-8156 13:18:00 deploy on payments: Rename log field"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "55x ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue (first seen 13:43:19)\n15x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:00:55)\n12x WARN checkout: payments call failed once, retry succeeded (first seen 13:01:18)\n12x WARN worker: email to invalid address dropped (first seen 13:03:06)\n12x ERROR payments: card declined by issuer: insufficient funds (first seen 13:10:55)\n12x WARN catalog: slow request: 812 ms for GET /search (first seen 13:15:36)\n9x WARN checkout: coupon expired, ignoring it (first seen 13:00:31)\n9x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:58)\n6x WARN gateway: client closed connection before response (first seen 13:02:22)"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "worker",
+      "last_minutes": 60
+     },
+     "result": "worker: metric, normal average -> average of last 5 minutes\nqueue_depth: 0.0 -> 7416.0\nprocessed_per_min: 835.3 -> 0.0\nmemory_mb: 273.1 -> 272.2\ncpu_pct: 25.4 -> 2.0\ndisk_used_pct: 44.0 -> 44.0"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "search_logs",
+     "args": {
+      "text": "cannot decode payload",
+      "service": "worker",
+      "limit": 20
+     },
+     "result": "55 matching lines, newest 20 shown\n13:50:14 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:20 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:22 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:55 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:56 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:02 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:07 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:54 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:58 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:08 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:31 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:48 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:52 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:11 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:27 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:34 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:45 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-8150"
+     },
+     "result": "CHG-8150 12:20:00 config on worker: Change email sender name\n--- a/worker/settings.yaml\n+++ b/worker/settings.yaml\n-from_name: Shop\n+from_name: Shop Team"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "decode",
+      "limit": 30
+     },
+     "result": "55 matching lines, newest 30 shown\n13:48:09 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:15 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:44 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:47 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:50 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:06 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:12 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:15 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:25 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:14 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:20 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:22 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:55 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:56 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:02 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:07 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:54 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:58 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:08 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:31 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:48 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:52 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:11 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:27 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:34 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:45 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-8153"
+     },
+     "result": "CHG-8153 13:03:00 deploy on catalog: Fix typo in category names\n--- a/catalog/labels.py\n+++ b/catalog/labels.py\n-\"Accesories\"\n+\"Accessories\""
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-8156"
+     },
+     "result": "CHG-8156 13:18:00 deploy on payments: Rename log field\n--- a/payments/log.py\n+++ b/payments/log.py\n-log.info(\"charged\", id=pid)\n+log.info(\"charged\", payment_id=pid)"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "job 88213",
+      "limit": 50
+     },
+     "result": "55 matching lines, newest 40 shown\n13:46:08 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:46:29 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:46:37 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:46:49 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:46:55 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:47:28 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:47:39 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:47:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:47:49 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:47:58 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:09 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:15 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:44 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:47 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:48:50 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:06 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:12 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:15 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:25 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:49:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:14 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:20 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:22 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:55 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:50:56 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:02 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:07 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:54 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:51:58 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:08 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:31 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:48 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:52 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:11 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:27 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:34 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:45 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "level": "ERROR",
+      "limit": 20
+     },
+     "result": "You already have this result, see E5. Check something else or submit your report."
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "payload",
+      "limit": 30
+     },
+     "result": "You already have this result, see E7. Check something else or submit your report."
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "decode",
+      "before": "13:46:00",
+      "limit": 20
+     },
+     "result": "15 matching lines, newest 15 shown\n13:43:19 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:43:47 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:43:50 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:43:51 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:43:51 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:44:00 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:44:15 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:44:19 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:44:20 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:44:48 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:45:00 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:45:07 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:45:10 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:45:20 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:45:52 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+    },
+    {
+     "type": "tool",
+     "id": "E12",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "decode",
+      "before": "13:43:00",
+      "limit": 20
+     },
+     "result": "0 matching lines, newest 0 shown\n"
+    },
+    {
+     "type": "tool",
+     "id": "E13",
+     "name": "search_logs",
+     "args": {
+      "service": "worker",
+      "text": "failed: cannot decode",
+      "limit": 10
+     },
+     "result": "55 matching lines, newest 10 shown\n13:52:08 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:31 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:41 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:48 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:52:52 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:11 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:27 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:34 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:35 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue\n13:53:45 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_metrics",
+     "args": {
+      "service": "worker",
+      "last_minutes": 60
+     },
+     "result": "You already have this result, see E4. Check something else or submit your report."
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "worker",
+      "change_id": null,
+      "summary": "The worker stopped processing jobs because it failed to decode payloads, causing them to be put back at the front of the queue. Jobs started failing at 13:43:19 with \"cannot decode payload\" errors, and by 13:46:00 the queue had grown to 7416 jobs (normal: under 100) while processed_per_min dropped to 0.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "queue_depth: 0.0 -> 7416.0"
+       },
+       {
+        "id": "E4",
+        "quote": "processed_per_min: 835.3 -> 0.0"
+       },
+       {
+        "id": "E11",
+        "quote": "13:43:19 ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue"
+       }
+      ],
+      "fix": "restart_service"
+     },
+     "verified": true
+    }
+   ]
+  },
+  {
+   "id": "retry-a",
+   "incident": "INC-125",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": true,
+   "sent_back": 1,
+   "tool_calls": 12,
+   "seconds": 233.2,
+   "tokens": {
+    "input": 22040,
+    "output": 3034
+   },
+   "expected": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-3549"
+   },
+   "report": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-3549",
+    "summary": "A deploy changed retry logic from 3 attempts with exponential backoff to 10 attempts with no backoff. When paygate started rate-limiting (429 errors), the payments service retried aggressively without delays, causing a self-inflicted overload that multiplied failures and overwhelmed the system.",
+    "evidence": [
+     {
+      "id": "E4",
+      "quote": "+MAX_ATTEMPTS = 10\n+BACKOFF = None"
+     },
+     {
+      "id": "E5",
+      "quote": "provider_calls_per_min: 836.0 -> 5300.0"
+     },
+     {
+      "id": "E9",
+      "quote": "paygate answered 429 Too Many Requests"
+     },
+     {
+      "id": "E8",
+      "quote": "charge failed: gave up after 10 attempts"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {
+      "last_minutes": 60
+     },
+     "result": "2145x WARN payments: paygate answered 429 Too Many Requests (first seen 13:53:00)\n272x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:52:00)\n165x ERROR gateway: 500 returned for POST /checkout (first seen 13:52:00)\n165x ERROR payments: charge failed: gave up after 10 attempts (first seen 13:52:03)\n16x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:09)\n15x WARN catalog: slow request: 812 ms for GET /search (first seen 13:07:18)\n14x WARN worker: email to invalid address dropped (first seen 13:00:06)\n13x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:52)\n13x WARN gateway: client closed connection before response (first seen 13:01:48)\n13x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:33)\n10x WARN checkout: coupon expired, ignoring it (first seen 13:03:00)\n10x WARN checkout: payments call failed once, retry succeeded (first seen 13:03:49)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3540 12:20:00 config on worker: Change email sender name\nCHG-3543 13:02:00 deploy on gateway: Update footer links\nCHG-3546 13:25:00 config on db: Raise log retention\nCHG-3549 13:46:00 deploy on payments: Make provider calls more reliable"
+    },
+    {
+     "type": "tool",
+     "id": "E3",
+     "name": "list_services",
+     "args": {},
+     "result": "gateway: calls catalog, checkout. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts\ncatalog: calls cache, db. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\ncheckout: calls db, payments, worker. Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use\npayments: calls db, paygate (external provider). Metrics: requests_per_min, error_pct, p95_ms, cpu_pct, memory_mb, restarts, db_pool_in_use, provider_calls_per_min\nworker: calls smtp (external). Metrics: queue_depth, processed_per_min, memory_mb, cpu_pct, disk_used_pct\ndb: calls nothing. Metrics: queries_per_min, avg_query_ms, cpu_pct, disk_used_pct\ncache: calls nothing. Metrics: up, hit_pct, requests_per_min, memory_mb"
+    },
+    {
+     "type": "tool",
+     "id": "E4",
+     "name": "read_change",
+     "args": {
+      "change_id": "CHG-3549"
+     },
+     "result": "CHG-3549 13:46:00 deploy on payments: Make provider calls more reliable\n--- a/payments/client.py\n+++ b/payments/client.py\n-MAX_ATTEMPTS = 3\n-BACKOFF = exponential(base=0.5)\n+MAX_ATTEMPTS = 10\n+BACKOFF = None"
+    },
+    {
+     "type": "tool",
+     "id": "E5",
+     "name": "read_metrics",
+     "args": {
+      "service": "payments",
+      "metric": "",
+      "last_minutes": 15
+     },
+     "result": "payments: metric, normal average -> average of last 5 minutes\nrequests_per_min: 836.0 -> 828.0\nerror_pct: 0.0 -> 32.1\np95_ms: 271.2 -> 520.2\ncpu_pct: 20.7 -> 20.0\nmemory_mb: 263.4 -> 252.2\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 2.0 -> 2.0\nprovider_calls_per_min: 836.0 -> 5300.0"
+    },
+    {
+     "type": "tool",
+     "id": "E6",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway",
+      "metric": "",
+      "last_minutes": 15
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2364.0 -> 2352.0\nerror_pct: 0.0 -> 11.3\np95_ms: 351.7 -> 568.5\ncpu_pct: 20.7 -> 21.3\nmemory_mb: 290.6 -> 295.9\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "tool",
+     "id": "E7",
+     "name": "read_metrics",
+     "args": {
+      "service": "checkout",
+      "metric": "",
+      "last_minutes": 15
+     },
+     "result": "checkout: metric, normal average -> average of last 5 minutes\nrequests_per_min: 836.0 -> 828.0\nerror_pct: 0.0 -> 32.1\np95_ms: 352.3 -> 588.9\ncpu_pct: 21.1 -> 20.9\nmemory_mb: 261.3 -> 271.7\nrestarts: 0.0 -> 0.0\ndb_pool_in_use: 3.0 -> 3.0"
+    },
+    {
+     "type": "tool",
+     "id": "E8",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "text": "gave up after 10 attempts",
+      "limit": 20
+     },
+     "result": "165 matching lines, newest 20 shown\n13:59:15 ERROR payments: charge failed: gave up after 10 attempts\n13:59:18 ERROR payments: charge failed: gave up after 10 attempts\n13:59:23 ERROR payments: charge failed: gave up after 10 attempts\n13:59:27 ERROR payments: charge failed: gave up after 10 attempts\n13:59:27 ERROR payments: charge failed: gave up after 10 attempts\n13:59:39 ERROR payments: charge failed: gave up after 10 attempts\n13:59:46 ERROR payments: charge failed: gave up after 10 attempts\n13:59:47 ERROR payments: charge failed: gave up after 10 attempts\n13:59:48 ERROR payments: charge failed: gave up after 10 attempts\n13:59:51 ERROR payments: charge failed: gave up after 10 attempts\n14:00:09 ERROR payments: charge failed: gave up after 10 attempts\n14:00:11 ERROR payments: charge failed: gave up after 10 attempts\n14:00:13 ERROR payments: charge failed: gave up after 10 attempts\n14:00:20 ERROR payments: charge failed: gave up after 10 attempts\n14:00:29 ERROR payments: charge failed: gave up after 10 attempts\n14:00:34 ERROR payments: charge failed: gave up after 10 attempts\n14:00:36 ERROR payments: charge failed: gave up after 10 attempts\n14:00:36 ERROR payments: charge failed: gave up after 10 attempts\n14:00:44 ERROR payments: charge failed: gave up after 10 attempts\n14:00:52 ERROR payments: charge failed: gave up after 10 attempts"
+    },
+    {
+     "type": "tool",
+     "id": "E9",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "text": "Too Many Requests",
+      "limit": 15
+     },
+     "result": "2145 matching lines, newest 15 shown\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:57 WARN  payments: paygate answered 429 Too Many Requests\n14:00:57 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests"
+    },
+    {
+     "type": "tool",
+     "id": "E10",
+     "name": "read_metrics",
+     "args": {
+      "service": "db",
+      "metric": "",
+      "last_minutes": 15
+     },
+     "result": "db: metric, normal average -> average of last 5 minutes\nqueries_per_min: 4546.7 -> 4505.8\navg_query_ms: 10.6 -> 10.6\ncpu_pct: 30.6 -> 30.5\ndisk_used_pct: 61.0 -> 61.0"
+    },
+    {
+     "type": "tool",
+     "id": "E11",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "text": "429 Too Many Requests",
+      "limit": 10
+     },
+     "result": "2145 matching lines, newest 10 shown\n14:00:55 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:56 WARN  payments: paygate answered 429 Too Many Requests\n14:00:57 WARN  payments: paygate answered 429 Too Many Requests\n14:00:57 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests\n14:00:58 WARN  payments: paygate answered 429 Too Many Requests"
+    },
+    {
+     "type": "tool",
+     "id": "E12",
+     "name": "search_logs",
+     "args": {
+      "service": "payments",
+      "text": "insufficient funds",
+      "limit": 10
+     },
+     "result": "14 matching lines, newest 10 shown\n13:06:15 ERROR payments: card declined by issuer: insufficient funds\n13:08:00 ERROR payments: card declined by issuer: insufficient funds\n13:16:50 ERROR payments: card declined by issuer: insufficient funds\n13:17:12 ERROR payments: card declined by issuer: insufficient funds\n13:28:46 ERROR payments: card declined by issuer: insufficient funds\n13:37:10 ERROR payments: card declined by issuer: insufficient funds\n13:45:33 ERROR payments: card declined by issuer: insufficient funds\n13:46:06 ERROR payments: card declined by issuer: insufficient funds\n13:53:12 ERROR payments: card declined by issuer: insufficient funds\n13:56:47 ERROR payments: card declined by issuer: insufficient funds"
+    },
+    {
+     "type": "sent_back",
+     "text": "Report sent back:\n- The quote for E4 is not in that tool result. Copy a short piece exactly, for example: +BACKOFF = None"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "retry_storm",
+      "service": "payments",
+      "change_id": "CHG-3549",
+      "summary": "A deploy changed retry logic from 3 attempts with exponential backoff to 10 attempts with no backoff. When paygate started rate-limiting (429 errors), the payments service retried aggressively without delays, causing a self-inflicted overload that multiplied failures and overwhelmed the system.",
+      "evidence": [
+       {
+        "id": "E4",
+        "quote": "+MAX_ATTEMPTS = 10\n+BACKOFF = None"
+       },
+       {
+        "id": "E5",
+        "quote": "provider_calls_per_min: 836.0 -> 5300.0"
+       },
+       {
+        "id": "E9",
+        "quote": "paygate answered 429 Too Many Requests"
+       },
+       {
+        "id": "E8",
+        "quote": "charge failed: gave up after 10 attempts"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 10h4l2-7 3 11 2-4h3' fill='none' stroke='%23257de0' stroke-width='2'/%3E%3C/svg%3E">
+<title>AI Incident Investigator</title>
+<style>
+:root{color-scheme:light dark;--page:#f4f6f5;--card:#fff;--ink:#191919;--dim:#5d6462;--line:#dde2e0;--grid:#e7e7e7;--axis:#c2c2c2;--series:#257de0;--bad:#b92b2c;--good:#006c10;--act:#12443a;--act-ink:#fff;--mark:#ffe58a;--mark-ink:#191919}
+@media(prefers-color-scheme:dark){:root{--page:#0d100f;--card:#191919;--ink:#efefef;--dim:#a3aaa7;--line:#303533;--grid:#303030;--axis:#474747;--series:#338ced;--bad:#f07a7a;--good:#53c556;--act:#a9dccd;--act-ink:#0d100f;--mark:#6a5410;--mark-ink:#fff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:1.9rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.lead{color:var(--dim);max-width:62ch;margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:22px}
+label{font-size:.85rem;color:var(--dim);display:grid;gap:4px}
+select,button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;min-height:44px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--act);color:var(--act-ink);border-color:transparent;font-weight:600}
+:focus-visible{outline:3px solid var(--series);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card+.card{margin-top:16px}
+.alert{font-size:1.15rem;font-weight:600;margin:0 0 14px}
+figure{margin:0 0 14px}figcaption{font-size:.88rem;display:flex;justify-content:space-between;gap:8px}figcaption span{color:var(--dim)}
+svg{display:block;width:100%;height:96px;overflow:visible;touch-action:pan-y}
+svg text{font-size:11px;fill:var(--dim)}
+ol{list-style:none;margin:0;padding:0}
+#steps li{border-top:1px solid var(--line);padding:10px 0}
+#steps li:first-child{border-top:0;padding-top:0}
+summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;overflow-wrap:anywhere}
+summary b{font-variant-numeric:tabular-nums;min-width:2.2em}
+code,pre{font:13px/1.5 ui-monospace,Consolas,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0 0;background:var(--page);border-radius:8px;padding:10px}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:3px}
+.note{color:var(--dim);margin:0}#status{margin-bottom:12px}.quote b{margin-right:10px}.bad{color:var(--bad)}.good{color:var(--good)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:12px 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.quote{display:block;width:100%;text-align:left;margin-top:8px;min-height:0;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>AI Incident Investigator</h1>
+<p class="lead">A simulated online shop breaks in one of 39 ways. The agent reads its logs, metrics and changes, finds the root cause, and asks you before it fixes anything.</p>
+<div class="bar">
+  <label>Incident<select id="incident"></select></label>
+  <label>Investigator<select id="engine"></select></label>
+  <button class="main" id="go">Investigate</button>
+</div>
+<div class="grid">
+  <section class="card" aria-labelledby="h-shop">
+    <h2 id="h-shop">What customers see</h2>
+    <p class="alert" id="alert"></p>
+    <div id="charts"></div>
+    <p class="note" id="legend">The dashed line marks the alert.</p>
+  </section>
+  <div>
+    <section class="card" id="report" hidden aria-live="polite"></section>
+    <section class="card" aria-labelledby="h-steps">
+      <h2 id="h-steps">Investigation</h2>
+      <p class="note" id="status" role="status">Press Investigate to start.</p>
+      <ol id="steps"></ol>
+    </section>
+  </div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const words = s => s.replaceAll("_", " ");
+let runId, source, results = {};
+
+async function api(path, body) {
+  const r = await fetch(path, body && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong.");
+  return data;
+}
+
+/* ---- charts: one measure each, with a crosshair that reads out the value ---- */
+const CHARTS = [["errors", "Failed requests", v => v.toFixed(0) + "%", 10], ["latency", "Response time (p95)", v => Math.round(v).toLocaleString() + " ms", 1000], ["queue", "Emails waiting", v => Math.round(v).toLocaleString(), 500]];
+function draw(data, fixIndex) {
+  $("charts").replaceChildren(...CHARTS.map(([key, title, show, floor]) => {
+    const v = data[key], W = $("charts").clientWidth || 440, H = 96, top = 14, base = 78, max = Math.max(floor, ...v);
+    const x = i => i / (v.length - 1) * W, y = n => base - n / max * (base - top);
+    const clock = i => { const m = data.start_minute + i; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+    const rule = (i, dash) => `<line x1="${x(i)}" x2="${x(i)}" y1="${top}" y2="${base}" stroke="var(--dim)" ${dash ? 'stroke-dasharray="4 3"' : ""}/>`;
+    const fig = el("figure"), out = el("span", {textContent: "now " + show(v.at(-1))});
+    fig.append(el("figcaption", {}, title, out));
+    fig.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}, now ${show(v.at(-1))}, highest ${show(Math.max(...v))}">
+      <line x1="0" x2="${W}" y1="${top}" y2="${top}" stroke="var(--grid)"/><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--axis)"/>
+      ${rule(data.alert_index, true)}${fixIndex ? rule(fixIndex) + `<text x="${x(fixIndex) + 4}" y="${top + 10}">fix</text>` : ""}
+      <polyline points="${v.map((n, i) => x(i).toFixed(1) + "," + y(n).toFixed(1)).join(" ")}" fill="none" stroke="var(--series)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <line class="cross" y1="${top}" y2="${base}" stroke="var(--ink)" visibility="hidden"/>
+      <text x="0" y="${top - 4}">${show(max)}</text><text x="0" y="${H - 4}">${clock(0)}</text><text x="${W}" y="${H - 4}" text-anchor="end">${clock(v.length - 1)}</text></svg>`);
+    const svg = fig.lastElementChild, cross = svg.querySelector(".cross");
+    svg.onpointermove = e => { const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(v.length - 1, Math.round((e.clientX - b.left) / b.width * (v.length - 1))));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible"); out.textContent = `${clock(i)}  ${show(v[i])}`; };
+    svg.onpointerleave = () => { cross.setAttribute("visibility", "hidden"); out.textContent = "now " + show(v.at(-1)); };
+    return fig;
+  }));
+}
+
+async function load() {
+  source?.close(); runId = null; results = {};
+  $("steps").replaceChildren(); $("report").hidden = true; $("go").disabled = false;
+  $("status").textContent = "Press Investigate to start."; $("status").className = "note";
+  const d = await api("/api/incidents/" + $("incident").value);
+  $("alert").textContent = d.alert; $("legend").textContent = "The dashed line marks the alert."; draw(d.charts);
+}
+
+const READS = {
+  list_services: () => "Looked up how the services connect", list_changes: () => "Listed recent changes",
+  read_metrics: a => `Read ${a.metric ? words(a.metric) : "metrics"} of ${a.service}`,
+  summarize_logs: a => `Grouped warnings and errors${a.service ? " of " + a.service : ""}`,
+  search_logs: a => `Searched logs${a.text ? ` for “${a.text}”` : ""}${a.service ? " in " + a.service : ""}`,
+  read_change: a => `Read change ${a.change_id}`,
+};
+function onEvent(e) {
+  if (e.type === "tool") {
+    if (e.id in results) { $("steps").append(el("li", {className: "note", textContent: `Asked for ${e.id} again`})); return; }
+    results[e.id] = e.result;
+    const label = READS[e.name] ? READS[e.name](e.args) : e.name;
+    $("steps").append(el("li", {id: "step-" + e.id}, el("details", {}, el("summary", {}, el("b", {textContent: e.id}), label), el("pre", {textContent: e.result, tabIndex: 0}))));
+  } else if (e.type === "thought") $("steps").append(el("li", {textContent: e.text}));
+  else if (e.type === "sent_back") $("steps").append(el("li", {}, el("details", {}, el("summary", {className: "bad"}, "Report sent back: something was missing or did not check out"), el("pre", {textContent: e.text}))));
+  else if (e.type === "report") showReport(e);
+  else if (e.type === "end") { source.close(); if (!$("status").classList.contains("bad")) $("status").textContent = "Finished. Open a step to see what it found."; $("go").disabled = false; }
+  else { $("status").textContent = e.text; $("status").className = "bad"; }
+}
+
+/* a quote in the report opens the step it came from and marks the exact words */
+function trace(ev) {
+  const li = $("step-" + ev.id); if (!li) return;
+  const pre = li.querySelector("pre"), text = results[ev.id];
+  const pattern = ev.quote.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+  const hit = text.match(new RegExp(pattern, "i"));
+  li.querySelector("details").open = true;
+  if (!hit) return;
+  const m = el("mark", {textContent: hit[0]});
+  pre.replaceChildren(text.slice(0, hit.index), m, text.slice(hit.index + hit[0].length));
+  m.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+function showReport({report: r, verified}) {
+  const box = $("report"), yes = el("button", {className: "main", textContent: "Approve fix"}), no = el("button", {textContent: "Reject"});
+  const row = (k, v) => [el("dt", {textContent: k}), el("dd", {textContent: v})];
+  box.replaceChildren(el("h2", {textContent: "Root cause: " + words(r.category) + " in " + r.service}), el("p", {className: "note", textContent: r.summary}),
+    el("dl", {}, ...row("Caused by", r.change_id || "no change"), ...row("Suggested fix", words(r.fix) + (r.fix === "rollback_change" ? " " + r.change_id : "")), ...($("engine").value === "llm" ? row("Evidence", verified ? "every quote was found in the data" : "some quotes were not found in the data, so be careful") : [])),
+    ...r.evidence.map(ev => { const b = el("button", {className: "quote"}, el("b", {textContent: ev.id}), el("code", {textContent: ev.quote})); b.onclick = () => trace(ev); return b; }),
+    el("div", {className: "row"}, yes, no));
+  yes.onclick = () => decide(true); no.onclick = () => decide(false);
+  box.hidden = false;
+}
+
+async function decide(approved) {
+  const box = $("report"); box.querySelectorAll(".row button").forEach(b => b.disabled = true);
+  try {
+    const d = await api(`/api/runs/${runId}/decision`, {approved}), a = d.answer;
+    draw(d.charts, d.fix_index);
+    if (d.fix_index) $("legend").textContent = "The dashed line marks the alert. The solid line marks the fix.";
+    const line = !approved ? "Fix rejected. Nothing was changed." : d.resolved ? "Fixed. The shop has recovered." : "The fix did not help. The shop is still broken.";
+    box.querySelector(".row").replaceWith(el("p", {className: approved ? (d.resolved ? "good" : "bad") : "note"}, el("b", {textContent: line})),
+      el("p", {className: "note", textContent: `The real cause: ${words(a.category)} in ${a.service}${a.change_id ? ", from " + a.change_id : ""}. ${d.diagnosis_correct ? "The diagnosis was right." : "The diagnosis was wrong."}`}));
+  } catch (err) { box.append(el("p", {className: "bad", textContent: err.message})); }
+}
+
+$("go").onclick = async () => {
+  try {
+    await load(); $("go").disabled = true; $("status").textContent = "Investigating…";
+    runId = (await api("/api/runs", {incident: $("incident").value, engine: $("engine").value})).run;
+    source = new EventSource(`/api/runs/${runId}/events`);
+    source.onmessage = m => onEvent(JSON.parse(m.data));
+    source.onerror = () => { source.close(); $("go").disabled = false; $("status").textContent = "The connection was lost. Please try again."; $("status").className = "bad"; };
+  } catch (err) { $("status").textContent = err.message; $("status").className = "bad"; $("go").disabled = false; }
+};
+$("incident").onchange = load;
+(async () => {
+  const d = await api("/api/info");
+  $("incident").append(...d.incidents.map(i => new Option(i, i)));
+  if (d.model) $("engine").append(new Option("AI agent (" + d.model + ")", "llm"));
+  $("engine").append(new Option("Keyword rules (no AI)", "rules"));
+  if (!d.model) { const o = new Option("AI agent (connect a model first)", "llm"); o.disabled = true; $("engine").append(o); }
+  load();
+})();
+</script>
+</body>
+</html>

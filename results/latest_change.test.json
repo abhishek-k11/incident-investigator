@@ -1,0 +1,1566 @@
+{
+ "name": "latest_change",
+ "split": "test",
+ "runs": [
+  {
+   "id": "leak-b",
+   "incident": "INC-128",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "connection_leak",
+    "service": "catalog",
+    "change_id": "CHG-5440"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "catalog",
+    "change_id": "CHG-5440",
+    "summary": "The last change before the alert was CHG-5440 (Add related products to search) at 13:42:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-5440 13:42:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5431 12:30:00 config on gateway: Allow new mobile app version\nCHG-5434 13:08:00 deploy on checkout: Add unit tests for address form\nCHG-5437 13:31:00 deploy on gateway: Update footer links\nCHG-5440 13:42:00 deploy on catalog: Add related products to search"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "catalog",
+      "change_id": "CHG-5440",
+      "summary": "The last change before the alert was CHG-5440 (Add related products to search) at 13:42:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-5440 13:42:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "leak-c",
+   "incident": "INC-127",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "connection_leak",
+    "service": "payments",
+    "change_id": "CHG-3176"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-3176",
+    "summary": "The last change before the alert was CHG-3176 (Store payment receipts) at 13:47:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-3176 13:47:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3167 12:29:00 config on worker: Change email sender name\nCHG-3170 13:05:00 config on gateway: Allow new mobile app version\nCHG-3173 13:46:00 config on db: Raise log retention\nCHG-3176 13:47:00 deploy on payments: Store payment receipts"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-3176",
+      "summary": "The last change before the alert was CHG-3176 (Store payment receipts) at 13:47:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-3176 13:47:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "slow-b",
+   "incident": "INC-135",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-7515"
+   },
+   "report": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-7515",
+    "summary": "The last change before the alert was CHG-7515 (Change products.name column type) at 13:49:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-7515 13:49:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-7506 12:31:00 deploy on gateway: Update footer links\nCHG-7509 13:08:00 config on gateway: Allow new mobile app version\nCHG-7512 13:38:00 deploy on checkout: Add unit tests for address form\nCHG-7515 13:49:00 migration on db: Change products.name column type"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "slow_query",
+      "service": "db",
+      "change_id": "CHG-7515",
+      "summary": "The last change before the alert was CHG-7515 (Change products.name column type) at 13:49:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-7515 13:49:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "slow-c",
+   "incident": "INC-101",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-7069"
+   },
+   "report": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-7069",
+    "summary": "The last change before the alert was CHG-7069 (Merge customer tables) at 13:54:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-7069 13:54:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-7060 12:33:00 config on worker: Change email sender name\nCHG-7063 13:08:00 deploy on catalog: Fix typo in category names\nCHG-7066 13:53:00 deploy on checkout: Add unit tests for address form\nCHG-7069 13:54:00 migration on db: Merge customer tables"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "slow_query",
+      "service": "db",
+      "change_id": "CHG-7069",
+      "summary": "The last change before the alert was CHG-7069 (Merge customer tables) at 13:54:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-7069 13:54:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "conf-b",
+   "incident": "INC-123",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_config",
+    "service": "catalog",
+    "change_id": "CHG-6489"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "catalog",
+    "change_id": "CHG-6489",
+    "summary": "The last change before the alert was CHG-6489 (Rename internal hosts) at 13:38:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-6489 13:38:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-6480 12:36:00 deploy on checkout: Add unit tests for address form\nCHG-6483 13:05:00 config on gateway: Allow new mobile app version\nCHG-6486 13:27:00 config on db: Raise log retention\nCHG-6489 13:38:00 config on catalog: Rename internal hosts"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "catalog",
+      "change_id": "CHG-6489",
+      "summary": "The last change before the alert was CHG-6489 (Rename internal hosts) at 13:38:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-6489 13:38:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "conf-c",
+   "incident": "INC-109",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_config",
+    "service": "checkout",
+    "change_id": "CHG-6567"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "checkout",
+    "change_id": "CHG-6567",
+    "summary": "The last change before the alert was CHG-6567 (Use seconds in timeout settings) at 13:43:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-6567 13:43:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-6558 12:45:00 deploy on payments: Rename log field\nCHG-6561 13:03:00 config on worker: Change email sender name\nCHG-6564 13:42:00 deploy on catalog: Fix typo in category names\nCHG-6567 13:43:00 config on checkout: Use seconds in timeout settings"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "checkout",
+      "change_id": "CHG-6567",
+      "summary": "The last change before the alert was CHG-6567 (Use seconds in timeout settings) at 13:43:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-6567 13:43:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cert-b",
+   "incident": "INC-106",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "expired_certificate",
+    "service": "catalog",
+    "change_id": null
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "db",
+    "change_id": "CHG-4678",
+    "summary": "The last change before the alert was CHG-4678 (Raise log retention) at 13:34:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4678 13:34:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4672 12:22:00 config on gateway: Allow new mobile app version\nCHG-4675 13:02:00 config on worker: Change email sender name\nCHG-4678 13:34:00 config on db: Raise log retention"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "db",
+      "change_id": "CHG-4678",
+      "summary": "The last change before the alert was CHG-4678 (Raise log retention) at 13:34:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4678 13:34:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cert-c",
+   "incident": "INC-110",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "expired_certificate",
+    "service": "checkout",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-4873",
+    "summary": "The last change before the alert was CHG-4873 (Rename log field) at 13:49:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4873 13:49:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4867 12:30:00 config on worker: Change email sender name\nCHG-4870 13:08:00 config on db: Raise log retention\nCHG-4873 13:49:00 deploy on payments: Rename log field"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-4873",
+      "summary": "The last change before the alert was CHG-4873 (Rename log field) at 13:49:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4873 13:49:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "prov-b",
+   "incident": "INC-126",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-3835",
+    "summary": "The last change before the alert was CHG-3835 (Rename log field) at 13:41:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-3835 13:41:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3829 12:20:00 config on gateway: Allow new mobile app version\nCHG-3832 13:08:00 deploy on catalog: Fix typo in category names\nCHG-3835 13:41:00 deploy on payments: Rename log field"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-3835",
+      "summary": "The last change before the alert was CHG-3835 (Rename log field) at 13:41:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-3835 13:41:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "prov-c",
+   "incident": "INC-114",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "catalog",
+    "change_id": "CHG-4559",
+    "summary": "The last change before the alert was CHG-4559 (Fix typo in category names) at 13:38:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4559 13:38:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4553 12:41:00 deploy on checkout: Add unit tests for address form\nCHG-4556 13:02:00 config on gateway: Allow new mobile app version\nCHG-4559 13:38:00 deploy on catalog: Fix typo in category names"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "catalog",
+      "change_id": "CHG-4559",
+      "summary": "The last change before the alert was CHG-4559 (Fix typo in category names) at 13:38:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4559 13:38:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "mem-b",
+   "incident": "INC-130",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "memory_leak",
+    "service": "checkout",
+    "change_id": "CHG-4239"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-4239",
+    "summary": "The last change before the alert was CHG-4239 (Add audit trail for baskets) at 13:41:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4239 13:41:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4230 12:28:00 deploy on payments: Rename log field\nCHG-4233 13:09:00 config on gateway: Allow new mobile app version\nCHG-4236 13:30:00 deploy on gateway: Update footer links\nCHG-4239 13:41:00 deploy on checkout: Add audit trail for baskets"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "checkout",
+      "change_id": "CHG-4239",
+      "summary": "The last change before the alert was CHG-4239 (Add audit trail for baskets) at 13:41:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4239 13:41:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "mem-c",
+   "incident": "INC-121",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "memory_leak",
+    "service": "payments",
+    "change_id": "CHG-5839"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-5839",
+    "summary": "The last change before the alert was CHG-5839 (Reuse HTTP sessions per customer) at 13:46:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-5839 13:46:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5830 12:51:00 deploy on checkout: Add unit tests for address form\nCHG-5833 13:04:00 deploy on gateway: Update footer links\nCHG-5836 13:45:00 deploy on catalog: Fix typo in category names\nCHG-5839 13:46:00 deploy on payments: Reuse HTTP sessions per customer"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-5839",
+      "summary": "The last change before the alert was CHG-5839 (Reuse HTTP sessions per customer) at 13:46:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-5839 13:46:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "disk-b",
+   "incident": "INC-104",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "disk_full",
+    "service": "worker",
+    "change_id": null
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "worker",
+    "change_id": "CHG-4933",
+    "summary": "The last change before the alert was CHG-4933 (Change email sender name) at 13:37:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4933 13:37:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4927 12:44:00 config on db: Raise log retention\nCHG-4930 13:04:00 deploy on checkout: Add unit tests for address form\nCHG-4933 13:37:00 config on worker: Change email sender name"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "worker",
+      "change_id": "CHG-4933",
+      "summary": "The last change before the alert was CHG-4933 (Change email sender name) at 13:37:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4933 13:37:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "disk-c",
+   "incident": "INC-139",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "disk_full",
+    "service": "db",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "gateway",
+    "change_id": "CHG-6633",
+    "summary": "The last change before the alert was CHG-6633 (Update footer links) at 13:52:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-6633 13:52:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-6627 12:22:00 deploy on checkout: Add unit tests for address form\nCHG-6630 13:03:00 deploy on catalog: Fix typo in category names\nCHG-6633 13:52:00 deploy on gateway: Update footer links"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "gateway",
+      "change_id": "CHG-6633",
+      "summary": "The last change before the alert was CHG-6633 (Update footer links) at 13:52:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-6633 13:52:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cache-b",
+   "incident": "INC-117",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "gateway",
+    "change_id": "CHG-5724",
+    "summary": "The last change before the alert was CHG-5724 (Update footer links) at 13:26:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-5724 13:26:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5718 12:23:00 config on db: Raise log retention\nCHG-5721 13:02:00 deploy on payments: Rename log field\nCHG-5724 13:26:00 deploy on gateway: Update footer links"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "gateway",
+      "change_id": "CHG-5724",
+      "summary": "The last change before the alert was CHG-5724 (Update footer links) at 13:26:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-5724 13:26:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cache-c",
+   "incident": "INC-133",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "gateway",
+    "change_id": "CHG-4316",
+    "summary": "The last change before the alert was CHG-4316 (Allow new mobile app version) at 13:41:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4316 13:41:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4310 12:45:00 config on db: Raise log retention\nCHG-4313 13:02:00 deploy on payments: Rename log field\nCHG-4316 13:41:00 config on gateway: Allow new mobile app version"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "gateway",
+      "change_id": "CHG-4316",
+      "summary": "The last change before the alert was CHG-4316 (Allow new mobile app version) at 13:41:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4316 13:41:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "load-b",
+   "incident": "INC-137",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-6102",
+    "summary": "The last change before the alert was CHG-6102 (Rename log field) at 13:33:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-6102 13:33:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-6096 12:32:00 config on worker: Change email sender name\nCHG-6099 13:03:00 deploy on checkout: Add unit tests for address form\nCHG-6102 13:33:00 deploy on payments: Rename log field"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-6102",
+      "summary": "The last change before the alert was CHG-6102 (Rename log field) at 13:33:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-6102 13:33:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "load-c",
+   "incident": "INC-124",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "catalog",
+    "change_id": "CHG-4384",
+    "summary": "The last change before the alert was CHG-4384 (Fix typo in category names) at 13:48:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-4384 13:48:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-4378 12:49:00 config on db: Raise log retention\nCHG-4381 13:02:00 config on worker: Change email sender name\nCHG-4384 13:48:00 deploy on catalog: Fix typo in category names"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "catalog",
+      "change_id": "CHG-4384",
+      "summary": "The last change before the alert was CHG-4384 (Fix typo in category names) at 13:48:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-4384 13:48:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "bug-b",
+   "incident": "INC-113",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "code_bug",
+    "service": "catalog",
+    "change_id": "CHG-7523"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "catalog",
+    "change_id": "CHG-7523",
+    "summary": "The last change before the alert was CHG-7523 (Serve smaller product images) at 13:51:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-7523 13:51:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-7514 12:42:00 config on gateway: Allow new mobile app version\nCHG-7517 13:02:00 deploy on gateway: Update footer links\nCHG-7520 13:40:00 deploy on payments: Rename log field\nCHG-7523 13:51:00 deploy on catalog: Serve smaller product images"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "catalog",
+      "change_id": "CHG-7523",
+      "summary": "The last change before the alert was CHG-7523 (Serve smaller product images) at 13:51:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-7523 13:51:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "bug-c",
+   "incident": "INC-131",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-3278"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "payments",
+    "change_id": "CHG-3278",
+    "summary": "The last change before the alert was CHG-3278 (Support more currencies) at 13:38:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-3278 13:38:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3269 12:34:00 config on worker: Change email sender name\nCHG-3272 13:06:00 config on gateway: Allow new mobile app version\nCHG-3275 13:37:00 config on db: Raise log retention\nCHG-3278 13:38:00 deploy on payments: Support more currencies"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "payments",
+      "change_id": "CHG-3278",
+      "summary": "The last change before the alert was CHG-3278 (Support more currencies) at 13:38:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-3278 13:38:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cred-b",
+   "incident": "INC-118",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_credentials",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-3396",
+    "summary": "The last change before the alert was CHG-3396 (Add unit tests for address form) at 13:29:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-3396 13:29:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3390 12:31:00 config on gateway: Allow new mobile app version\nCHG-3393 13:05:00 deploy on payments: Rename log field\nCHG-3396 13:29:00 deploy on checkout: Add unit tests for address form"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "checkout",
+      "change_id": "CHG-3396",
+      "summary": "The last change before the alert was CHG-3396 (Add unit tests for address form) at 13:29:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-3396 13:29:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cred-c",
+   "incident": "INC-122",
+   "split": "test",
+   "cause": true,
+   "change": true,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_credentials",
+    "service": "catalog",
+    "change_id": "CHG-3423"
+   },
+   "report": {
+    "category": "bad_credentials",
+    "service": "catalog",
+    "change_id": "CHG-3423",
+    "summary": "The last change before the alert was CHG-3423 (Scheduled rotation: catalog_svc database password) at 13:45:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-3423 13:45:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-3414 12:46:00 deploy on checkout: Add unit tests for address form\nCHG-3417 13:08:00 deploy on payments: Rename log field\nCHG-3420 13:44:00 config on gateway: Allow new mobile app version\nCHG-3423 13:45:00 secret on catalog: Scheduled rotation: catalog_svc database password"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_credentials",
+      "service": "catalog",
+      "change_id": "CHG-3423",
+      "summary": "The last change before the alert was CHG-3423 (Scheduled rotation: catalog_svc database password) at 13:45:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-3423 13:45:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "queue-b",
+   "incident": "INC-102",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "consumer_stalled",
+    "service": "worker",
+    "change_id": "CHG-5772"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "worker",
+    "change_id": "CHG-5772",
+    "summary": "The last change before the alert was CHG-5772 (Send emails in parallel) at 13:47:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-5772 13:47:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-5763 12:43:00 deploy on checkout: Add unit tests for address form\nCHG-5766 13:04:00 config on gateway: Allow new mobile app version\nCHG-5769 13:36:00 deploy on catalog: Fix typo in category names\nCHG-5772 13:47:00 deploy on worker: Send emails in parallel"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "worker",
+      "change_id": "CHG-5772",
+      "summary": "The last change before the alert was CHG-5772 (Send emails in parallel) at 13:47:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-5772 13:47:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "queue-c",
+   "incident": "INC-132",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "consumer_stalled",
+    "service": "worker",
+    "change_id": null
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-2663",
+    "summary": "The last change before the alert was CHG-2663 (Add unit tests for address form) at 13:51:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-2663 13:51:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-2657 12:47:00 config on gateway: Allow new mobile app version\nCHG-2660 13:02:00 deploy on gateway: Update footer links\nCHG-2663 13:51:00 deploy on checkout: Add unit tests for address form"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "checkout",
+      "change_id": "CHG-2663",
+      "summary": "The last change before the alert was CHG-2663 (Add unit tests for address form) at 13:51:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-2663 13:51:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "retry-b",
+   "incident": "INC-115",
+   "split": "test",
+   "cause": false,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-7565"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "payments",
+    "change_id": "CHG-7565",
+    "summary": "The last change before the alert was CHG-7565 (Tune provider client) at 13:51:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-7565 13:51:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-7556 12:37:00 deploy on catalog: Fix typo in category names\nCHG-7559 13:02:00 config on gateway: Allow new mobile app version\nCHG-7562 13:43:00 config on db: Raise log retention\nCHG-7565 13:51:00 config on payments: Tune provider client"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "payments",
+      "change_id": "CHG-7565",
+      "summary": "The last change before the alert was CHG-7565 (Tune provider client) at 13:51:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-7565 13:51:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "retry-c",
+   "incident": "INC-111",
+   "split": "test",
+   "cause": false,
+   "change": false,
+   "fix": false,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 1,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-7023"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "worker",
+    "change_id": "CHG-7026",
+    "summary": "The last change before the alert was CHG-7026 (Change email sender name) at 13:40:00.",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "CHG-7026 13:40:00"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "list_changes",
+     "args": {},
+     "result": "CHG-7017 12:40:00 deploy on gateway: Update footer links\nCHG-7020 13:06:00 config on db: Raise log retention\nCHG-7023 13:38:00 deploy on payments: Switch HTTP client library\nCHG-7026 13:40:00 config on worker: Change email sender name"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "worker",
+      "change_id": "CHG-7026",
+      "summary": "The last change before the alert was CHG-7026 (Change email sender name) at 13:40:00.",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "CHG-7026 13:40:00"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  }
+ ]
+}

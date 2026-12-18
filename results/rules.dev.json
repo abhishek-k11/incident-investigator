@@ -1,0 +1,903 @@
+{
+ "name": "rules",
+ "split": "dev",
+ "runs": [
+  {
+   "id": "leak-a",
+   "incident": "INC-112",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "connection_leak",
+    "service": "checkout",
+    "change_id": "CHG-5942"
+   },
+   "report": {
+    "category": "connection_leak",
+    "service": "checkout",
+    "change_id": "CHG-5942",
+    "summary": "A known error message matched the rule for connection_leak: waiting for a database connection",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "waiting for a database connection"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "358x ERROR gateway: 500 returned for POST /checkout (first seen 13:48:20)\n358x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:48:44)\n6x WARN checkout: coupon expired, ignoring it (first seen 13:07:11)\n5x WARN gateway: client closed connection before response (first seen 13:00:14)\n5x WARN checkout: payments call failed once, retry succeeded (first seen 13:02:48)\n4x WARN worker: email to invalid address dropped (first seen 13:00:39)\n4x ERROR payments: card declined by issuer: insufficient funds (first seen 13:02:31)\n3x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:15)\n2x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:12)\n1x WARN catalog: slow request: 812 ms for GET /search (first seen 13:20:14)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2410.7 -> 2324.0\nerror_pct: 0.0 -> 33.9\np95_ms: 352.7 -> 3071.1\ncpu_pct: 20.9 -> 19.9\nmemory_mb: 267.9 -> 268.4\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "connection_leak",
+      "service": "checkout",
+      "change_id": "CHG-5942",
+      "summary": "A known error message matched the rule for connection_leak: waiting for a database connection",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "waiting for a database connection"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "slow-a",
+   "incident": "INC-136",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-5666"
+   },
+   "report": {
+    "category": "slow_query",
+    "service": "db",
+    "change_id": "CHG-5666",
+    "summary": "A known error message matched the rule for slow_query: plan: Seq Scan",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "plan: Seq Scan"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "242x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:45:11)\n242x ERROR gateway: 500 returned for POST /checkout (first seen 13:45:18)\n81x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:46:10)\n36x WARN db: duration: 3393 ms  plan: Seq Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:45:22)\n10x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:29)\n7x WARN checkout: coupon expired, ignoring it (first seen 13:02:39)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:03:09)\n4x WARN catalog: slow request: 812 ms for GET /search (first seen 13:13:24)\n3x WARN worker: email to invalid address dropped (first seen 13:01:20)\n3x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:55)\n2x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:57)\n1x WARN gateway: client closed connection before response (first seen 13:06:55)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2358.7 -> 2412.0\nerror_pct: 0.0 -> 34.3\np95_ms: 353.4 -> 5015.1\ncpu_pct: 20.6 -> 21.5\nmemory_mb: 280.9 -> 302.7\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "slow_query",
+      "service": "db",
+      "change_id": "CHG-5666",
+      "summary": "A known error message matched the rule for slow_query: plan: Seq Scan",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "plan: Seq Scan"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "conf-a",
+   "incident": "INC-134",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_config",
+    "service": "payments",
+    "change_id": "CHG-4531"
+   },
+   "report": {
+    "category": "bad_config",
+    "service": "payments",
+    "change_id": "CHG-4531",
+    "summary": "A known error message matched the rule for bad_config: cannot resolve host",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "cannot resolve host"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "390x ERROR gateway: 500 returned for POST /checkout (first seen 13:52:01)\n390x ERROR payments: cannot resolve host api.pay-gate.example: name or service not known (first seen 13:52:01)\n6x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:00:20)\n6x WARN checkout: payments call failed once, retry succeeded (first seen 13:01:19)\n5x ERROR payments: card declined by issuer: insufficient funds (first seen 13:04:26)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:26:10)\n3x WARN checkout: coupon expired, ignoring it (first seen 13:02:08)\n3x WARN gateway: client closed connection before response (first seen 13:06:20)\n2x WARN worker: email to invalid address dropped (first seen 13:00:01)\n2x WARN catalog: slow request: 812 ms for GET /search (first seen 13:08:23)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2332.7 -> 2476.0\nerror_pct: 0.0 -> 35.5\np95_ms: 352.7 -> 156.5\ncpu_pct: 20.8 -> 21.6\nmemory_mb: 291.7 -> 280.9\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_config",
+      "service": "payments",
+      "change_id": "CHG-4531",
+      "summary": "A known error message matched the rule for bad_config: cannot resolve host",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "cannot resolve host"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cert-a",
+   "incident": "INC-138",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "expired_certificate",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "expired_certificate",
+    "service": "payments",
+    "change_id": null,
+    "summary": "A known error message matched the rule for expired_certificate: with payments.internal failed: certificate has expired",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "with payments.internal failed: certificate has expired"
+     }
+    ],
+    "fix": "renew_certificate"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "387x ERROR gateway: 500 returned for POST /checkout (first seen 13:41:02)\n387x ERROR checkout: TLS handshake with payments.internal failed: certificate has expired (first seen 13:41:05)\n6x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:04)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:00:45)\n5x WARN worker: email to invalid address dropped (first seen 13:01:15)\n5x WARN gateway: client closed connection before response (first seen 13:02:43)\n3x WARN catalog: slow request: 812 ms for GET /search (first seen 13:00:01)\n3x ERROR payments: card declined by issuer: insufficient funds (first seen 13:04:53)\n2x WARN checkout: coupon expired, ignoring it (first seen 13:03:28)\n2x WARN checkout: payments call failed once, retry succeeded (first seen 13:15:53)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2384.7 -> 2420.0\nerror_pct: 0.0 -> 35.2\np95_ms: 352.0 -> 123.8\ncpu_pct: 21.2 -> 20.8\nmemory_mb: 309.5 -> 315.5\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "expired_certificate",
+      "service": "payments",
+      "change_id": null,
+      "summary": "A known error message matched the rule for expired_certificate: with payments.internal failed: certificate has expired",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "with payments.internal failed: certificate has expired"
+       }
+      ],
+      "fix": "renew_certificate"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "prov-a",
+   "incident": "INC-103",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null
+   },
+   "report": {
+    "category": "provider_outage",
+    "service": "payments",
+    "change_id": null,
+    "summary": "A known error message matched the rule for provider_outage: paygate answered 503",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "paygate answered 503"
+     }
+    ],
+    "fix": "failover_provider"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "1119x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:48:00)\n373x ERROR payments: charge failed: gave up after 3 attempts (first seen 13:48:00)\n373x ERROR gateway: 500 returned for POST /checkout (first seen 13:48:04)\n7x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:09:33)\n5x WARN checkout: coupon expired, ignoring it (first seen 13:02:10)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:02:16)\n4x WARN gateway: client closed connection before response (first seen 13:01:42)\n4x WARN catalog: slow request: 812 ms for GET /search (first seen 13:06:40)\n3x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:26)\n3x ERROR payments: card declined by issuer: insufficient funds (first seen 13:05:42)\n3x WARN worker: email to invalid address dropped (first seen 13:15:58)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2387.3 -> 2356.0\nerror_pct: 0.0 -> 35.5\np95_ms: 349.9 -> 400.7\ncpu_pct: 20.8 -> 20.9\nmemory_mb: 251.4 -> 254.4\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "provider_outage",
+      "service": "payments",
+      "change_id": null,
+      "summary": "A known error message matched the rule for provider_outage: paygate answered 503",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "paygate answered 503"
+       }
+      ],
+      "fix": "failover_provider"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "mem-a",
+   "incident": "INC-105",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "memory_leak",
+    "service": "catalog",
+    "change_id": "CHG-2862"
+   },
+   "report": {
+    "category": "memory_leak",
+    "service": "catalog",
+    "change_id": "CHG-2862",
+    "summary": "A known error message matched the rule for memory_leak: out of memory",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "out of memory"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "228x ERROR gateway: 502 returned for GET /search (first seen 14:00:00)\n228x ERROR gateway: connection to catalog.internal refused (first seen 14:00:00)\n7x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:14:54)\n5x ERROR payments: card declined by issuer: insufficient funds (first seen 13:01:04)\n5x WARN catalog: slow request: 812 ms for GET /search (first seen 13:04:53)\n5x WARN worker: email to invalid address dropped (first seen 13:10:24)\n4x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:03:47)\n4x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:23)\n2x WARN gateway: client closed connection before response (first seen 13:00:12)\n1x WARN checkout: coupon expired, ignoring it (first seen 13:01:15)\n1x ERROR catalog: killed by kernel: out of memory (limit 512 MB) (first seen 14:00:32)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2396.7 -> 2484.0\nerror_pct: 0.0 -> 0.0\np95_ms: 348.5 -> 356.4\ncpu_pct: 20.9 -> 23.0\nmemory_mb: 297.1 -> 292.2\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "memory_leak",
+      "service": "catalog",
+      "change_id": "CHG-2862",
+      "summary": "A known error message matched the rule for memory_leak: out of memory",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "out of memory"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "disk-a",
+   "incident": "INC-116",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "disk_full",
+    "service": "db",
+    "change_id": null
+   },
+   "report": {
+    "category": "disk_full",
+    "service": "db",
+    "change_id": null,
+    "summary": "A known error message matched the rule for disk_full: No space left on device",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "No space left on device"
+     }
+    ],
+    "fix": "free_disk_space"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "369x ERROR gateway: 500 returned for POST /checkout (first seen 13:44:01)\n369x ERROR checkout: could not save order: database refused the write (53100) (first seen 13:44:02)\n18x ERROR db: could not extend file \"base/16384/2619\": No space left on device (first seen 13:44:12)\n6x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:11)\n5x WARN catalog: slow request: 812 ms for GET /search (first seen 13:04:32)\n5x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:08:17)\n5x WARN worker: email to invalid address dropped (first seen 13:12:25)\n5x WARN db: disk usage at 99% (first seen 13:39:16)\n4x WARN checkout: payments call failed once, retry succeeded (first seen 13:06:42)\n2x WARN checkout: coupon expired, ignoring it (first seen 13:00:23)\n2x WARN gateway: client closed connection before response (first seen 13:00:23)\n1x ERROR payments: card declined by issuer: insufficient funds (first seen 13:02:55)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2392.0 -> 2304.0\nerror_pct: 0.0 -> 35.4\np95_ms: 350.4 -> 118.4\ncpu_pct: 20.8 -> 22.2\nmemory_mb: 306.2 -> 311.8\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "disk_full",
+      "service": "db",
+      "change_id": null,
+      "summary": "A known error message matched the rule for disk_full: No space left on device",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "No space left on device"
+       }
+      ],
+      "fix": "free_disk_space"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cache-a",
+   "incident": "INC-108",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null
+   },
+   "report": {
+    "category": "cache_down",
+    "service": "cache",
+    "change_id": null,
+    "summary": "A known error message matched the rule for cache_down: signal 11",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "signal 11"
+     }
+    ],
+    "fix": "restart_service"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "367x ERROR gateway: 500 returned for GET /search (first seen 13:53:01)\n367x ERROR catalog: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:53:01)\n137x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:54:05)\n137x ERROR gateway: 500 returned for POST /checkout (first seen 13:54:54)\n135x WARN catalog: cache.internal:6379 connection refused, reading from database instead (first seen 13:51:03)\n33x ERROR cache: process exited with signal 11 (segmentation fault), restart failed (first seen 13:51:10)\n19x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:59:08)\n12x WARN db: duration: 1726 ms  plan: Index Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:51:46)\n10x WARN catalog: slow request: 812 ms for GET /search (first seen 13:02:28)\n10x WARN db: duration: 1772 ms  plan: Index Scan  statement: SELECT * FROM products WHERE name % $1 (first seen 13:51:04)\n6x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:03:31)\n5x WARN gateway: client closed connection before response (first seen 13:22:25)\n4x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:10)\n4x WARN checkout: coupon expired, ignoring it (first seen 13:05:10)\n4x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:12:37)\n3x ERROR payments: card declined by issuer: insufficient funds (first seen 13:01:52)\n1x WARN worker: email to invalid address dropped (first seen 13:00:14)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2417.3 -> 2400.0\nerror_pct: 0.0 -> 61.2\np95_ms: 355.0 -> 4628.6\ncpu_pct: 21.0 -> 21.5\nmemory_mb: 269.9 -> 272.2\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "cache_down",
+      "service": "cache",
+      "change_id": null,
+      "summary": "A known error message matched the rule for cache_down: signal 11",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "signal 11"
+       }
+      ],
+      "fix": "restart_service"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "load-a",
+   "incident": "INC-120",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null
+   },
+   "report": {
+    "category": "traffic_spike",
+    "service": "gateway",
+    "change_id": null,
+    "summary": "Requests rose from 2422 to 16876 per minute.",
+    "evidence": [
+     {
+      "id": "E2",
+      "quote": "requests_per_min: 2422.0 -> 16876.0"
+     }
+    ],
+    "fix": "scale_out"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "2081x ERROR gateway: 500 returned for POST /checkout (first seen 13:42:00)\n1956x ERROR checkout: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:42:00)\n1423x ERROR gateway: 503 returned: all workers busy (first seen 13:42:01)\n157x WARN payments: paygate answered 429 Too Many Requests (first seen 13:42:00)\n141x ERROR catalog: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:44:01)\n141x ERROR gateway: 500 returned for GET /search (first seen 13:44:01)\n82x ERROR payments: timeout after 3000 ms waiting for a database connection (pool size 20, in use 20) (first seen 13:43:04)\n43x ERROR payments: charge failed: gave up after 3 attempts (first seen 13:42:01)\n11x WARN db: duration: 2053 ms  plan: Index Scan  statement: SELECT * FROM orders WHERE customer_id = $1 (first seen 13:42:27)\n10x ERROR gateway: 504 returned: checkout did not answer within 5000 ms (first seen 13:45:18)\n7x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:02)\n7x WARN worker: email to invalid address dropped (first seen 13:09:15)\n7x WARN db: duration: 1824 ms  plan: Index Scan  statement: SELECT * FROM products WHERE name % $1 (first seen 13:42:24)\n5x WARN gateway: client closed connection before response (first seen 13:02:42)\n4x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:00)\n4x WARN catalog: slow request: 812 ms for GET /search (first seen 13:03:52)\n3x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:07:06)\n2x WARN checkout: coupon expired, ignoring it (first seen 13:01:09)\n1x ERROR payments: card declined by issuer: insufficient funds (first seen 13:08:32)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2422.0 -> 16876.0\nerror_pct: 0.0 -> 50.2\np95_ms: 350.8 -> 3074.1\ncpu_pct: 21.2 -> 100.0\nmemory_mb: 282.0 -> 284.5\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "traffic_spike",
+      "service": "gateway",
+      "change_id": null,
+      "summary": "Requests rose from 2422 to 16876 per minute.",
+      "evidence": [
+       {
+        "id": "E2",
+        "quote": "requests_per_min: 2422.0 -> 16876.0"
+       }
+      ],
+      "fix": "scale_out"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "bug-a",
+   "incident": "INC-119",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-2677"
+   },
+   "report": {
+    "category": "code_bug",
+    "service": "checkout",
+    "change_id": "CHG-2677",
+    "summary": "A known error message matched the rule for code_bug: unhandled AttributeError",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "unhandled AttributeError"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "215x ERROR gateway: 500 returned for POST /checkout (first seen 13:47:01)\n215x ERROR checkout: unhandled AttributeError: 'NoneType' object has no attribute 'rule' at checkout/pricing.py in total (first seen 13:47:06)\n8x WARN checkout: payments call failed once, retry succeeded (first seen 13:09:58)\n6x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:06:12)\n4x WARN worker: email to invalid address dropped (first seen 13:02:34)\n3x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:29)\n3x WARN gateway: client closed connection before response (first seen 13:01:13)\n3x WARN catalog: slow request: 812 ms for GET /search (first seen 13:03:51)\n3x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:05:25)\n2x WARN checkout: coupon expired, ignoring it (first seen 13:00:34)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2395.3 -> 2396.0\nerror_pct: 0.0 -> 18.9\np95_ms: 350.3 -> 311.0\ncpu_pct: 20.4 -> 21.3\nmemory_mb: 290.7 -> 297.6\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "code_bug",
+      "service": "checkout",
+      "change_id": "CHG-2677",
+      "summary": "A known error message matched the rule for code_bug: unhandled AttributeError",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "unhandled AttributeError"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "cred-a",
+   "incident": "INC-107",
+   "split": "dev",
+   "cause": true,
+   "change": false,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "bad_credentials",
+    "service": "checkout",
+    "change_id": "CHG-3189"
+   },
+   "report": {
+    "category": "bad_credentials",
+    "service": "checkout",
+    "change_id": null,
+    "summary": "A known error message matched the rule for bad_credentials: password authentication failed for user \"checkout_svc",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "password authentication failed for user \"checkout_svc"
+     }
+    ],
+    "fix": "restore_credentials"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "368x ERROR gateway: 500 returned for POST /checkout (first seen 13:54:00)\n368x ERROR checkout: database login failed: password authentication failed for user \"checkout_svc\" (first seen 13:54:04)\n6x WARN catalog: slow request: 812 ms for GET /search (first seen 13:11:19)\n5x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:01:52)\n5x WARN worker: email to invalid address dropped (first seen 13:01:57)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:02:08)\n4x WARN checkout: payments call failed once, retry succeeded (first seen 13:00:11)\n4x WARN checkout: coupon expired, ignoring it (first seen 13:04:10)\n3x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:31)\n2x WARN gateway: client closed connection before response (first seen 13:09:39)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2378.0 -> 2380.0\nerror_pct: 0.0 -> 35.3\np95_ms: 351.9 -> 85.6\ncpu_pct: 20.8 -> 20.0\nmemory_mb: 285.8 -> 289.9\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "bad_credentials",
+      "service": "checkout",
+      "change_id": null,
+      "summary": "A known error message matched the rule for bad_credentials: password authentication failed for user \"checkout_svc",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "password authentication failed for user \"checkout_svc"
+       }
+      ],
+      "fix": "restore_credentials"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "queue-a",
+   "incident": "INC-129",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "consumer_stalled",
+    "service": "worker",
+    "change_id": null
+   },
+   "report": {
+    "category": "consumer_stalled",
+    "service": "worker",
+    "change_id": null,
+    "summary": "A known error message matched the rule for consumer_stalled: putting it back at the front of the queue",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "putting it back at the front of the queue"
+     }
+    ],
+    "fix": "restart_service"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "55x ERROR worker: job 88213 failed: cannot decode payload, putting it back at the front of the queue (first seen 13:43:19)\n7x WARN catalog: slow request: 812 ms for GET /search (first seen 13:15:36)\n6x WARN worker: email to invalid address dropped (first seen 13:03:06)\n6x ERROR payments: card declined by issuer: insufficient funds (first seen 13:10:55)\n5x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:00:55)\n4x WARN checkout: coupon expired, ignoring it (first seen 13:00:31)\n4x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:58)\n3x WARN checkout: payments call failed once, retry succeeded (first seen 13:01:18)\n1x WARN gateway: client closed connection before response (first seen 13:02:22)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2356.7 -> 2208.0\nerror_pct: 0.0 -> 0.0\np95_ms: 350.3 -> 347.9\ncpu_pct: 20.7 -> 18.9\nmemory_mb: 267.3 -> 263.2\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "consumer_stalled",
+      "service": "worker",
+      "change_id": null,
+      "summary": "A known error message matched the rule for consumer_stalled: putting it back at the front of the queue",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "putting it back at the front of the queue"
+       }
+      ],
+      "fix": "restart_service"
+     },
+     "verified": false
+    }
+   ]
+  },
+  {
+   "id": "retry-a",
+   "incident": "INC-125",
+   "split": "dev",
+   "cause": true,
+   "change": true,
+   "fix": true,
+   "verified": false,
+   "sent_back": 0,
+   "tool_calls": 2,
+   "seconds": 0.0,
+   "tokens": {
+    "input": 0,
+    "output": 0
+   },
+   "expected": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-3549"
+   },
+   "report": {
+    "category": "retry_storm",
+    "service": "payments",
+    "change_id": "CHG-3549",
+    "summary": "A known error message matched the rule for retry_storm: paygate answered 429",
+    "evidence": [
+     {
+      "id": "E1",
+      "quote": "paygate answered 429"
+     }
+    ],
+    "fix": "rollback_change"
+   },
+   "events": [
+    {
+     "type": "tool",
+     "id": "E1",
+     "name": "summarize_logs",
+     "args": {},
+     "result": "2145x WARN payments: paygate answered 429 Too Many Requests (first seen 13:53:00)\n272x ERROR payments: paygate answered 503 Service Unavailable (first seen 13:52:00)\n165x ERROR gateway: 500 returned for POST /checkout (first seen 13:52:00)\n165x ERROR payments: charge failed: gave up after 10 attempts (first seen 13:52:03)\n9x WARN catalog: slow request: 812 ms for GET /search (first seen 13:07:18)\n6x WARN worker: email to invalid address dropped (first seen 13:00:06)\n5x WARN payments: TLS certificate for payments.internal expires in 24 days (first seen 13:05:33)\n4x ERROR payments: card declined by issuer: insufficient funds (first seen 13:00:52)\n4x WARN db: disk usage at 61%, consider cleaning old partitions (first seen 13:01:09)\n4x WARN gateway: client closed connection before response (first seen 13:01:48)\n4x WARN checkout: payments call failed once, retry succeeded (first seen 13:03:49)"
+    },
+    {
+     "type": "tool",
+     "id": "E2",
+     "name": "read_metrics",
+     "args": {
+      "service": "gateway"
+     },
+     "result": "gateway: metric, normal average -> average of last 5 minutes\nrequests_per_min: 2364.0 -> 2352.0\nerror_pct: 0.0 -> 11.3\np95_ms: 351.7 -> 568.5\ncpu_pct: 20.7 -> 21.3\nmemory_mb: 290.6 -> 295.9\nrestarts: 0.0 -> 0.0"
+    },
+    {
+     "type": "report",
+     "report": {
+      "category": "retry_storm",
+      "service": "payments",
+      "change_id": "CHG-3549",
+      "summary": "A known error message matched the rule for retry_storm: paygate answered 429",
+      "evidence": [
+       {
+        "id": "E1",
+        "quote": "paygate answered 429"
+       }
+      ],
+      "fix": "rollback_change"
+     },
+     "verified": false
+    }
+   ]
+  }
+ ]
+}
